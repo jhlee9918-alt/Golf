@@ -29,12 +29,17 @@
     .tab-bar {
       flex: 0 0 auto;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr 1fr 48px;
       gap: 6px;
       padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
       background: #090f1d;
       border-bottom: 1px solid #1e293b;
       z-index: 100;
+    }
+
+    .tab-btn.gear {
+      font-size: 1.15rem;
+      padding: 0;
     }
 
     .tab-btn {
@@ -112,6 +117,9 @@
         퍼터
         <span>그린 경사 · 브레이크</span>
       </button>
+      <button type="button" class="tab-btn gear" data-tab="settings" role="tab" aria-selected="false" aria-label="환경 설정" title="환경 설정">
+        ⚙️
+      </button>
     </nav>
 
     <main class="frame-stage">
@@ -129,6 +137,12 @@
         title="골프 퍼터 및 좌/우 라이각 측정기"
         allow="geolocation; accelerometer; gyroscope; magnetometer"
       ></iframe>
+      <iframe
+        id="frameSettings"
+        class="tool-frame hidden"
+        data-src="settings.html"
+        title="환경 설정 및 MY BAG 클럽 관리"
+      ></iframe>
     </main>
   </div>
 
@@ -136,15 +150,33 @@
     const buttons = Array.from(document.querySelectorAll('.tab-btn'));
     const frameWind = document.getElementById('frameWind');
     const frameSlope = document.getElementById('frameSlope');
+    const frameSettings = document.getElementById('frameSettings');
     let slopeLoaded = false;
+    let settingsLoaded = false;
 
     function sendSlopeMode(mode) {
       if (!frameSlope.contentWindow) return;
       frameSlope.contentWindow.postMessage({ type: 'setSlopeMode', mode }, location.origin);
     }
 
+    function broadcastBagUpdated() {
+      if (frameWind.contentWindow) {
+        frameWind.contentWindow.postMessage({ type: 'myBagUpdated' }, location.origin);
+      }
+      if (slopeLoaded && frameSlope.contentWindow) {
+        frameSlope.contentWindow.postMessage({ type: 'myBagUpdated' }, location.origin);
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin) return;
+      if (e.data && e.data.type === 'myBagUpdated') {
+        broadcastBagUpdated();
+      }
+    });
+
     function activateTab(tab) {
-      if (tab !== 'wind' && tab !== 'putter' && tab !== 'lie') tab = 'wind';
+      if (tab !== 'wind' && tab !== 'putter' && tab !== 'lie' && tab !== 'settings') tab = 'wind';
 
       buttons.forEach(btn => {
         const isActive = btn.dataset.tab === tab;
@@ -152,11 +184,19 @@
         btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
       });
 
+      frameWind.classList.add('hidden');
+      frameSlope.classList.add('hidden');
+      frameSettings.classList.add('hidden');
+
       if (tab === 'wind') {
         frameWind.classList.remove('hidden');
-        frameSlope.classList.add('hidden');
+      } else if (tab === 'settings') {
+        frameSettings.classList.remove('hidden');
+        if (!settingsLoaded) {
+          settingsLoaded = true;
+          frameSettings.src = frameSettings.dataset.src;
+        }
       } else {
-        frameWind.classList.add('hidden');
         frameSlope.classList.remove('hidden');
         if (!slopeLoaded) {
           slopeLoaded = true;
@@ -177,7 +217,7 @@
     });
 
     const initHash = location.hash.replace('#', '');
-    activateTab(initHash === 'putter' || initHash === 'lie' ? initHash : 'wind');
+    activateTab(['wind', 'putter', 'lie', 'settings'].includes(initHash) ? initHash : 'wind');
   </script>
 </body>
 </html>
