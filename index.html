@@ -269,7 +269,7 @@
       margin: 2px 0;
     }
     .compass-svg { width: 100%; height: 100%; user-select: none; }
-    .smooth-rotate { transition: transform 0.24s ease-out; transform-origin: 160px 160px; will-change: transform; }
+    .smooth-rotate { transform-origin: 160px 160px; will-change: transform; }
     .wind-glow { filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.65)); }
 
     .center-readout-btn {
@@ -685,6 +685,10 @@
       displayDialAngle: -(Number(readSaved("target_heading", "0")) || 0),
       lastCalcHeading: null,
       lastCompassUiAt: 0,
+      lastLabelAt: 0,
+      rafId: null,
+      lastFrameAt: 0,
+      compassFallbackTimer: null,
       targetDistance: Number(readSaved("target_distance", "150")) || 150,
       isDeviceCompassActive: false,
       compassEventReceived: false,
@@ -831,22 +835,60 @@
       `).join("");
     }
 
+    function ensureCompassRaf() {
+      if (state.rafId !== null) return;
+      state.lastFrameAt = performance.now();
+      const step = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - state.lastFrameAt) / 1000));
+        state.lastFrameAt = now;
+
+        const targetDial = -state.targetHeading;
+        const dialDelta = shortestAngleDelta(norm360(state.displayDialAngle), norm360(targetDial));
+        // Fluid-damped magnetic compass feel (time constant ~0.16s, zero stepping)
+        const alpha = 1 - Math.exp(-dt / 0.16);
+        if (Math.abs(dialDelta) > 0.03) {
+          state.displayDialAngle += dialDelta * alpha;
+          document.getElementById("compassDialGroup").style.transform = `rotate(${state.displayDialAngle.toFixed(2)}deg)`;
+          document.getElementById("windArrowGroup").style.transform = `rotate(${state.windDirDeg.toFixed(1)}deg)`;
+        } else {
+          state.displayDialAngle += dialDelta;
+          document.getElementById("compassDialGroup").style.transform = `rotate(${state.displayDialAngle.toFixed(2)}deg)`;
+          document.getElementById("windArrowGroup").style.transform = `rotate(${state.windDirDeg.toFixed(1)}deg)`;
+          state.rafId = null;
+          return;
+        }
+
+        if (now - state.lastLabelAt >= 110) {
+          state.lastLabelAt = now;
+          const visualHeading = Math.round(norm360(-state.displayDialAngle)) % 360;
+          document.getElementById("targetDegLabel").textContent = `${visualHeading}° (${degToDir(visualHeading, CARDINAL_SHORT)})`;
+          document.getElementById("headingSlider").value = visualHeading;
+          if (state.lastCalcHeading === null || Math.abs(shortestAngleDelta(state.lastCalcHeading, visualHeading)) >= 2) {
+            state.lastCalcHeading = visualHeading;
+            updateGolfCalc();
+          }
+        }
+        state.rafId = requestAnimationFrame(step);
+      };
+      state.rafId = requestAnimationFrame(step);
+    }
+
     function updateCompassTransform(forceCalc = false) {
-      const targetDial = -state.targetHeading;
-      const dialDelta = shortestAngleDelta(norm360(state.displayDialAngle), norm360(targetDial));
-      state.displayDialAngle += dialDelta;
+      if (forceCalc) {
+        const targetDial = -state.targetHeading;
+        const dialDelta = shortestAngleDelta(norm360(state.displayDialAngle), norm360(targetDial));
+        state.displayDialAngle += dialDelta;
+        document.getElementById("compassDialGroup").style.transform = `rotate(${state.displayDialAngle.toFixed(2)}deg)`;
+        document.getElementById("windArrowGroup").style.transform = `rotate(${state.windDirDeg.toFixed(1)}deg)`;
 
-      document.getElementById("compassDialGroup").style.transform = `rotate(${state.displayDialAngle.toFixed(1)}deg)`;
-      document.getElementById("windArrowGroup").style.transform = `rotate(${state.windDirDeg.toFixed(1)}deg)`;
-
-      const roundedHeading = Math.round(norm360(state.targetHeading)) % 360;
-      document.getElementById("targetDegLabel").textContent = `${roundedHeading}° (${degToDir(roundedHeading, CARDINAL_SHORT)})`;
-      document.getElementById("headingSlider").value = roundedHeading;
-
-      if (forceCalc || state.lastCalcHeading === null || Math.abs(shortestAngleDelta(state.lastCalcHeading, roundedHeading)) >= 2) {
+        const roundedHeading = Math.round(norm360(state.targetHeading)) % 360;
+        document.getElementById("targetDegLabel").textContent = `${roundedHeading}° (${degToDir(roundedHeading, CARDINAL_SHORT)})`;
+        document.getElementById("headingSlider").value = roundedHeading;
         state.lastCalcHeading = roundedHeading;
         updateGolfCalc();
+        return;
       }
+      ensureCompassRaf();
     }
 
     function updateUI() {
@@ -957,18 +999,13 @@
         return;
       }
 
-      // Low-pass filter (circular shortest-angle delta)
+      // Continuous gentle circular low-pass filter; rAF loop handles buttery 60fps rotation
       const delta = shortestAngleDelta(state.smoothedHeading, rawHeading);
-      if (Math.abs(delta) < 1.8) return; // ignore tiny sensor tremor
-      state.smoothedHeading = norm360(state.smoothedHeading + delta * 0.12);
-
-      const now = performance.now();
-      if (now - state.lastCompassUiAt < 160) return; // max ~6 fps for calm, steady reading
-      state.lastCompassUiAt = now;
-
+      if (Math.abs(delta) < 0.4) return;
+      state.smoothedHeading = norm360(state.smoothedHeading + delta * 0.22);
       state.targetHeading = state.smoothedHeading;
       setCompassUI(true, "켜짐");
-      updateCompassTransform(false);
+      ensureCompassRaf();
     }
 
     function stopDeviceCompass(label = "나침반") {
