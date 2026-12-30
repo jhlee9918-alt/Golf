@@ -688,6 +688,7 @@
       targetDistance: Number(readSaved("target_distance", "150")) || 150,
       isDeviceCompassActive: false,
       compassEventReceived: false,
+      userStoppedCompass: false,
       compassTimer: null,
       wakeLock: null
     };
@@ -990,16 +991,23 @@
         return;
       }
       if (typeof DeviceOrientationEvent.requestPermission === "function") {
-        if (!fromTap) { setCompassUI(false, "터치"); return; }
+        if (!fromTap) {
+          setCompassUI(false, "터치");
+          return;
+        }
         try {
           const perm = await DeviceOrientationEvent.requestPermission();
-          if (perm !== "granted") { setCompassUI(false, "수동"); return; }
+          if (perm !== "granted") {
+            setCompassUI(false, "수동");
+            return;
+          }
         } catch {
           setCompassUI(false, "수동");
           return;
         }
       }
       state.compassEventReceived = false;
+      state.userStoppedCompass = false;
       window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
       window.removeEventListener("deviceorientation", handleOrientation, true);
       if ("ondeviceorientationabsolute" in window) {
@@ -1007,15 +1015,15 @@
       }
       window.addEventListener("deviceorientation", handleOrientation, true);
       state.isDeviceCompassActive = true;
-      setCompassUI(true, "대기");
+      setCompassUI(true, "켜짐");
 
       if (state.compassTimer) clearTimeout(state.compassTimer);
       state.compassTimer = setTimeout(() => {
         if (!state.compassEventReceived && fromTap) {
           stopDeviceCompass("수동");
-          showNotice("나침반 센서 신호가 없어요. HTTPS 주소로 열거나 방향 슬라이더로 맞춰 주세요.");
+          showNotice("나침반 센서 신호가 없어요. 방향 슬라이더로 맞춰 주세요.");
         }
-      }, 1800);
+      }, 2500);
     }
 
     async function toggleWakeLock() {
@@ -1052,12 +1060,20 @@
         updateUI();
       });
       document.getElementById("deviceCompassBtn").addEventListener("click", () => {
-        if (state.isDeviceCompassActive) stopDeviceCompass("수동");
-        else enableDeviceCompass(true);
+        if (state.isDeviceCompassActive) {
+          state.userStoppedCompass = true;
+          stopDeviceCompass("수동");
+        } else {
+          state.userStoppedCompass = false;
+          enableDeviceCompass(true);
+        }
       });
       document.getElementById("wakeLockBtn").addEventListener("click", toggleWakeLock);
       document.getElementById("headingSlider").addEventListener("input", (e) => {
-        if (state.isDeviceCompassActive) stopDeviceCompass("수동");
+        if (state.isDeviceCompassActive) {
+          state.userStoppedCompass = true;
+          stopDeviceCompass("수동");
+        }
         state.targetHeading = Number(e.target.value);
         state.smoothedHeading = state.targetHeading;
         saveKey("target_heading", state.targetHeading);
@@ -1069,6 +1085,30 @@
         document.getElementById("actualDistVal").textContent = state.targetDistance;
         updateGolfCalc();
       });
+
+      // Re-arm compass when opened via Chrome Home Screen shortcut / resumed from background
+      const autoStartCompassIfNeeded = () => {
+        if (!state.userStoppedCompass && !state.isDeviceCompassActive) {
+          enableDeviceCompass(false);
+        } else if (!state.userStoppedCompass && !state.compassEventReceived) {
+          enableDeviceCompass(false);
+        }
+      };
+      window.addEventListener("pageshow", () => {
+        state.userStoppedCompass = false;
+        autoStartCompassIfNeeded();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          autoStartCompassIfNeeded();
+        }
+      });
+      // Fallback: if browser needs a user gesture to unlock orientation events, activate on first tap
+      window.addEventListener("pointerdown", () => {
+        if (!state.userStoppedCompass && (!state.isDeviceCompassActive || !state.compassEventReceived)) {
+          enableDeviceCompass(true);
+        }
+      }, { once: true, passive: true });
     });
   </script>
 </body>
