@@ -200,23 +200,40 @@
     .course-strip { display: flex; gap: 6px; width: max-content; }
 
     .course-chip {
-      height: 32px;
-      padding: 0 11px;
-      border-radius: 999px;
+      height: 40px;
+      min-width: 56px;
+      padding: 4px 9px;
+      border-radius: 10px;
       border: 1px solid rgba(148, 163, 184, 0.25);
       background: rgba(15, 23, 42, 0.85);
       color: var(--text-sub);
       font-size: 12px;
-      font-weight: 700;
+      font-weight: 800;
       font-family: inherit;
       cursor: pointer;
       white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      gap: 1px;
+    }
+    .course-chip .c-dist {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.78;
+      font-variant-numeric: tabular-nums;
     }
     .course-chip:active { transform: scale(0.95); }
     .course-chip.active {
       background: rgba(16, 185, 129, 0.22);
       border-color: var(--emerald);
       color: #a7f3d0;
+    }
+    .course-chip.active .c-dist {
+      color: #6ee7b7;
+      opacity: 1;
     }
 
     .hero-compass-card {
@@ -733,25 +750,40 @@
       }
     }
 
+    const CLUBS = [
+      { id: "DR", short: "DR", dist: 225 },
+      { id: "5W", short: "5W", dist: 200 },
+      { id: "4H", short: "4H", dist: 185 },
+      { id: "5I", short: "5I", dist: 165 },
+      { id: "6I", short: "6I", dist: 153 },
+      { id: "7I", short: "7I", dist: 142 },
+      { id: "8I", short: "8I", dist: 130 },
+      { id: "9I", short: "9I", dist: 118 },
+      { id: "PW", short: "PW", dist: 106 },
+      { id: "48", short: "48°", dist: 95 },
+      { id: "52", short: "52°", dist: 82 },
+      { id: "56", short: "56°", dist: 70 }
+    ];
+
     function renderCourseChips() {
       const strip = document.getElementById("courseStrip");
-      strip.innerHTML = COURSES.map(c => `
-        <button type="button" class="course-chip ${(!state.isGps && state.courseId === c.id) ? 'active' : ''}" data-course="${c.id}">
-          ${c.name}
+      strip.innerHTML = CLUBS.map(c => `
+        <button type="button" class="course-chip ${state.targetDistance === c.dist ? 'active' : ''}" data-club="${c.id}">
+          <span>${c.short}</span>
+          <span class="c-dist">${c.dist}m</span>
         </button>
       `).join("");
       strip.querySelectorAll(".course-chip").forEach(btn => {
         btn.addEventListener("click", () => {
-          const c = COURSES.find(x => x.id === btn.getAttribute("data-course"));
-          if (!c) return;
-          state.courseId = c.id;
-          state.lat = c.lat;
-          state.lon = c.lon;
-          state.locationName = c.name;
-          state.isGps = false;
-          saveKey("course_id", c.id);
+          const club = CLUBS.find(x => x.id === btn.getAttribute("data-club"));
+          if (!club) return;
+          state.targetDistance = club.dist;
+          saveKey("target_distance", club.dist);
+          const slider = document.getElementById("distSlider");
+          slider.value = Math.min(Number(slider.max), Math.max(Number(slider.min), club.dist));
+          document.getElementById("actualDistVal").textContent = club.dist;
           renderCourseChips();
-          fetchWeather(c.lat, c.lon);
+          updateGolfCalc();
         });
       });
     }
@@ -1129,6 +1161,7 @@
         state.targetDistance = Number(e.target.value);
         saveKey("target_distance", state.targetDistance);
         document.getElementById("actualDistVal").textContent = state.targetDistance;
+        renderCourseChips();
         updateGolfCalc();
       });
 
