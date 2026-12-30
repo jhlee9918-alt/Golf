@@ -1448,7 +1448,23 @@
     // 초기화 실행
     renderSpeeds();
     renderClubs();
-    setMode('putter');
+
+    // 통합 앱(embed=1) 모드 지원: 중복 상단바/2탭 토글 숨김 및 외부 탭 전환 수신
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      const style = document.createElement('style');
+      style.textContent = '.mode-toggle { display: none !important; } .app-container { padding-top: 10px !important; }';
+      document.head.appendChild(style);
+    }
+
+    const initialHash = location.hash.replace('#', '');
+    setMode(initialHash === 'lie' ? 'lie' : 'putter');
+
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin) return;
+      if (e.data && e.data.type === 'setSlopeMode' && (e.data.mode === 'putter' || e.data.mode === 'lie')) {
+        setMode(e.data.mode);
+      }
+    });
   </script>
 </body>
 </html>
