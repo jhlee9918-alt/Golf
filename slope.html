@@ -656,7 +656,7 @@
     }
 
     .metric-value {
-      font-size: 1.38rem;
+      font-size: 1.24rem;
       font-weight: 900;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
@@ -1168,14 +1168,14 @@
       el.clubTopBar.style.display = isPutter ? 'none' : '';
       el.clubCard.style.display = isPutter ? 'none' : '';
 
-      el.dirTop.classList.toggle('active-axis', isPutter);
-      el.dirBottom.classList.toggle('active-axis', isPutter);
+      el.dirTop.classList.toggle('active-axis', true);
+      el.dirBottom.classList.toggle('active-axis', true);
       el.dirLeft.classList.toggle('active-axis', true);
       el.dirRight.classList.toggle('active-axis', true);
-      el.axisElevBox.classList.toggle('active', isPutter);
+      el.axisElevBox.classList.toggle('active', true);
       el.axisLieBox.classList.toggle('active', true);
 
-      el.diagramTitle.textContent = isPutter ? '그린 퍼팅 라인 & 브레이크' : '좌/우 에이밍 가이드 (위에서 본 그린)';
+      el.diagramTitle.textContent = isPutter ? '그린 퍼팅 라인 & 브레이크' : '복합 라이 에이밍 · 거리 보정';
 
       if (state.sensorActive) {
         applySensorAngle();
@@ -1361,39 +1361,55 @@
           el.tipBox.innerHTML = `<strong>퍼팅 팁 (${state.greenSpeed.toFixed(1)}m 그린):</strong> ${distTip}, ${aimTip}`;
         }
       } else {
-        // 좌/우 라이각 (발끝 오르막/내리막) 보정치 계산
-        // 기준: 7번 아이언(142m), 5도 경사 시 약 5~6m 좌우 휨
+        // 복합 라이 보정: 좌/우(발끝 에이밍) + 앞/뒤(오르막/내리막 거리·추천 클럽) 동시 계산
+        const elevDeg = state.elevAngle;
+        const absElev = Math.abs(elevDeg);
+
+        // 좌/우 에이밍 (발끝 오르막=훅라이→우측 조준, 발끝 내리막=슬라이스라이→좌측 조준)
         const aimOffsetRaw = absDeg * 1.15 * club.lieFactor * (dist / 142);
         const aimOffset = Math.round(aimOffsetRaw * 2) / 2;
         const direction = deg > 0 ? '우측' : '좌측';
-        const shotShape = deg > 0 ? '훅(왼쪽 당김)' : '슬라이스(오른쪽 밀림)';
+        const shotShape = deg > 0 ? '훅라이(좌향)' : '슬라이스라이(우향)';
+
+        // 앞/뒤 고저차 거리 보정 (왼발 높음 오르막 +1.8%/°, 오른발 높음 내리막 -1.4%/°)
+        // + 심한 발끝 내리막(+2%)·오르막(-1%) 미세 보정
+        const elevFactor = elevDeg > 0 ? elevDeg * 0.018 : elevDeg * 0.014;
+        const lieDistFactor = deg < -3 ? 0.02 : (deg > 3 ? -0.01 : 0);
+        const playsLikeDist = Math.max(20, Math.round(dist * (1 + elevFactor + lieDistFactor)));
+        const diffM = playsLikeDist - dist;
+        const recClub = findBestClub(playsLikeDist);
+        const diffStr = diffM >= 0 ? `+${diffM}m` : `${diffM}m`;
 
         el.metric1Label.textContent = absDeg < 1.0 ? '에이밍 보정' : `타깃 ${direction} 조준`;
         el.metric1Value.textContent = absDeg < 1.0 ? '정중앙' : `${aimOffset.toFixed(1)}m`;
         el.metric1Value.className = absDeg >= 5 ? 'metric-value amber' : 'metric-value emerald';
-        el.metric1Sub.textContent = absDeg < 1.0 ? '평지 라이 (구질 직선)' : `${shotShape} 대비`;
+        el.metric1Sub.textContent = absDeg < 1.0 ? '평지 라이 (구질 직선)' : shotShape;
 
-        el.metric2Label.textContent = '거리 보정 추천';
-        if (absDeg < 1.5) {
-          el.metric2Value.textContent = club.short;
-          el.metric2Sub.textContent = '거리 변화 없음';
-        } else if (deg > 0) {
-          el.metric2Value.textContent = `${club.short} 짧게`;
-          el.metric2Sub.textContent = '그립 1~2인치 내려 잡기';
-        } else {
-          el.metric2Value.textContent = `반 클럽↑`;
-          el.metric2Sub.textContent = '무릎 굽히고 75% 스윙';
-        }
+        el.metric2Label.textContent = '복합 보정 · 추천';
+        el.metric2Value.textContent = `${playsLikeDist}m (${recClub.short})`;
+        el.metric2Value.className = Math.abs(diffM) >= 10 ? 'metric-value amber' : 'metric-value emerald';
+        el.metric2Sub.textContent = `앞/뒤 ${elevDeg >= 0 ? '+' : ''}${elevDeg.toFixed(1)}° · 실제 ${dist}m (${diffStr})`;
 
-        el.diagramBadge.textContent = absDeg < 1.0 ? '직선 에이밍' : `타깃 ${direction} ${aimOffset.toFixed(1)}m`;
+        const badgeElev = absElev < 1.0 ? '' : (elevDeg > 0 ? `오르막 ${diffStr} · ` : `내리막 ${diffStr} · `);
+        el.diagramBadge.textContent = absDeg < 1.0 && absElev < 1.0
+          ? '직선 · 정타'
+          : `${badgeElev}${absDeg < 1.0 ? '직선' : `${direction} ${aimOffset.toFixed(1)}m`}`;
         drawLieDiagram(deg, aimOffset);
 
-        if (absDeg < 1.0) {
-          el.tipBox.innerHTML = `<strong>평지 라이:</strong> 발과 공의 높이가 같습니다. <strong>${club.name}</strong> 기본 에이밍으로 공략하세요.`;
-        } else if (deg > 0) {
-          el.tipBox.innerHTML = `<strong>발끝 오르막 팁:</strong> 공이 발보다 높아 <strong>왼쪽(훅)</strong>으로 감깁니다. 그립을 1~2인치 짧게 잡고 체중을 발가락 쪽에 둔 뒤 <strong>타깃 우측 ${aimOffset.toFixed(1)}m</strong>를 조준하세요.`;
+        if (absDeg < 1.0 && absElev < 1.0) {
+          el.tipBox.innerHTML = `<strong>평지 라이:</strong> 앞/뒤·좌/우 모두 평평합니다. <strong>${club.short} (${dist}m)</strong> 기본 리듬으로 공략하세요.`;
         } else {
-          el.tipBox.innerHTML = `<strong>발끝 내리막 팁:</strong> 공이 발보다 낮아 <strong>오른쪽(슬라이스)</strong>으로 밀립니다. 무릎을 깊게 굽히고 한 클럽 길게 잡아 <strong>타깃 좌측 ${aimOffset.toFixed(1)}m</strong>를 보고 75% 힘으로 스윙하세요.`;
+          const elevTip = absElev < 1.0
+            ? ''
+            : elevDeg > 0
+              ? `<strong>왼발 높은 오르막(+${elevDeg.toFixed(1)}°)</strong> → `
+              : `<strong>오른발 높은 내리막(${elevDeg.toFixed(1)}°)</strong> → `;
+          const lieTip = absDeg < 1.0
+            ? '직선 에이밍, '
+            : deg > 0
+              ? `<strong>훅라이</strong>(그립 짧게, <strong>타깃 우측 ${aimOffset.toFixed(1)}m</strong> 조준), `
+              : `<strong>슬라이스라이</strong>(무릎 굽히고 <strong>타깃 좌측 ${aimOffset.toFixed(1)}m</strong> 조준), `;
+          el.tipBox.innerHTML = `<strong>복합 라이 팁:</strong> ${elevTip}${lieTip}<strong>${playsLikeDist}m</strong> 보고 <strong>${recClub.short}</strong> 추천합니다.`;
         }
       }
     }
