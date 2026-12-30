@@ -741,9 +741,9 @@
 
     <!-- 측정 모드 선택 토글 -->
     <div class="mode-toggle" role="tablist">
-      <button type="button" id="modeElevation" class="mode-btn active" role="tab" aria-selected="true">
-        앞/뒤 고저차
-        <span>오르막·내리막 거리 보정</span>
+      <button type="button" id="modePutter" class="mode-btn active" role="tab" aria-selected="true">
+        퍼터 (그린 경사)
+        <span>브레이크 · 거리 보정</span>
       </button>
       <button type="button" id="modeLie" class="mode-btn" role="tab" aria-selected="false">
         좌/우 라이각
@@ -814,8 +814,30 @@
       </div>
     </section>
 
-    <!-- 클럽 선택 & 목표 거리 -->
-    <section class="card">
+    <!-- 퍼터 전용: 그린 스피드 & 퍼팅 거리 -->
+    <section class="card" id="putterCard">
+      <div class="section-title">
+        <span>그린 스피드 선택</span>
+        <span id="selectedSpeedInfo" style="color: var(--emerald-bright);">보통 · 2.8m</span>
+      </div>
+      <div class="club-grid" id="speedGrid" style="grid-template-columns: repeat(3, 1fr);">
+        <!-- JS로 그린 스피드 칩 렌더링 -->
+      </div>
+
+      <div class="dist-row">
+        <div style="flex: 1;">
+          <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-sub); margin-bottom: 6px;">퍼팅 거리 조절 (1m ~ 25m)</div>
+          <input type="range" id="puttDistSlider" min="1" max="25" step="0.5" value="5">
+        </div>
+        <div class="dist-input-wrap">
+          <input type="number" id="puttDistInput" class="dist-input" min="0.5" max="40" step="0.5" value="5">
+          <span class="dist-unit">m</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 클럽 선택 & 목표 거리 (좌/우 라이각용) -->
+    <section class="card" id="clubCard" style="display: none;">
       <div class="section-title">
         <span>사용 클럽 선택</span>
         <span id="selectedClubInfo" style="color: var(--emerald-bright);">7I · 142m 기준</span>
@@ -889,8 +911,17 @@
     ];
 
     // 상태 관리
+    const GREEN_SPEEDS = [
+      { id: 2.4, label: '느림', sub: '2.4m' },
+      { id: 2.6, label: '약간 느림', sub: '2.6m' },
+      { id: 2.8, label: '보통', sub: '2.8m' },
+      { id: 3.0, label: '약간 빠름', sub: '3.0m' },
+      { id: 3.2, label: '빠름', sub: '3.2m' },
+      { id: 3.5, label: '매우 빠름', sub: '3.5m' }
+    ];
+
     const state = {
-      mode: 'elevation', // 'elevation' | 'lie'
+      mode: 'putter', // 'putter' | 'lie'
       sensorActive: false,
       isHold: false,
       rawBeta: 0,
@@ -901,15 +932,23 @@
       lieAngle: 0,
       currentAngle: 0, // -20 ~ +20 도 (선택된 모드 보정값)
       selectedClubId: '7I',
-      targetDist: 142
+      targetDist: 142,
+      greenSpeed: 2.8,
+      puttDist: 5
     };
 
     // DOM 참조
     const el = {
       sensorBadge: document.getElementById('sensorBadge'),
       sensorBadgeText: document.getElementById('sensorBadgeText'),
-      modeElevation: document.getElementById('modeElevation'),
+      modePutter: document.getElementById('modePutter'),
       modeLie: document.getElementById('modeLie'),
+      putterCard: document.getElementById('putterCard'),
+      clubCard: document.getElementById('clubCard'),
+      speedGrid: document.getElementById('speedGrid'),
+      selectedSpeedInfo: document.getElementById('selectedSpeedInfo'),
+      puttDistSlider: document.getElementById('puttDistSlider'),
+      puttDistInput: document.getElementById('puttDistInput'),
       angleDisplay: document.getElementById('angleDisplay'),
       percentDisplay: document.getElementById('percentDisplay'),
       slopeBadge: document.getElementById('slopeBadge'),
@@ -973,6 +1012,24 @@
       });
     }
 
+    // 그린 스피드 칩 렌더링
+    function renderSpeeds() {
+      el.speedGrid.innerHTML = '';
+      GREEN_SPEEDS.forEach(sp => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'club-chip' + (sp.id === state.greenSpeed ? ' active' : '');
+        btn.innerHTML = `${sp.label}<span>${sp.sub}</span>`;
+        btn.addEventListener('click', () => {
+          state.greenSpeed = sp.id;
+          el.selectedSpeedInfo.textContent = `${sp.label} · ${sp.sub}`;
+          renderSpeeds();
+          updateCalculations();
+        });
+        el.speedGrid.appendChild(btn);
+      });
+    }
+
     // 모드 변경
     function setMode(mode) {
       state.mode = mode;
@@ -982,25 +1039,28 @@
       el.angleDisplay.classList.remove('hold');
       el.bubbleBall.classList.remove('hold');
 
-      const isElev = mode === 'elevation';
-      el.modeElevation.classList.toggle('active', isElev);
-      el.modeElevation.setAttribute('aria-selected', isElev ? 'true' : 'false');
-      el.modeLie.classList.toggle('active', !isElev);
-      el.modeLie.setAttribute('aria-selected', !isElev ? 'true' : 'false');
+      const isPutter = mode === 'putter';
+      el.modePutter.classList.toggle('active', isPutter);
+      el.modePutter.setAttribute('aria-selected', isPutter ? 'true' : 'false');
+      el.modeLie.classList.toggle('active', !isPutter);
+      el.modeLie.setAttribute('aria-selected', !isPutter ? 'true' : 'false');
 
-      el.dirTop.classList.toggle('active-axis', isElev);
-      el.dirBottom.classList.toggle('active-axis', isElev);
-      el.dirLeft.classList.toggle('active-axis', !isElev);
-      el.dirRight.classList.toggle('active-axis', !isElev);
-      el.axisElevBox.classList.toggle('active', isElev);
-      el.axisLieBox.classList.toggle('active', !isElev);
+      el.putterCard.style.display = isPutter ? '' : 'none';
+      el.clubCard.style.display = isPutter ? 'none' : '';
 
-      el.diagramTitle.textContent = isElev ? '고저차 & 탄도 가이드' : '좌/우 에이밍 가이드 (위에서 본 그린)';
+      el.dirTop.classList.toggle('active-axis', isPutter);
+      el.dirBottom.classList.toggle('active-axis', isPutter);
+      el.dirLeft.classList.toggle('active-axis', true);
+      el.dirRight.classList.toggle('active-axis', true);
+      el.axisElevBox.classList.toggle('active', isPutter);
+      el.axisLieBox.classList.toggle('active', true);
+
+      el.diagramTitle.textContent = isPutter ? '그린 퍼팅 라인 & 브레이크' : '좌/우 에이밍 가이드 (위에서 본 그린)';
 
       if (state.sensorActive) {
         applySensorAngle();
       } else {
-        state.currentAngle = isElev ? state.elevAngle : state.lieAngle;
+        state.currentAngle = isPutter ? state.elevAngle : state.lieAngle;
         el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
         updateUI();
       }
@@ -1020,7 +1080,7 @@
       const clamp25 = (v) => Math.max(-25, Math.min(25, v));
       state.elevAngle = Math.round(clamp25(state.rawBeta - state.zeroBeta) * 2) / 2;
       state.lieAngle = Math.round(clamp25(-state.rawGamma - state.zeroGamma) * 2) / 2;
-      state.currentAngle = state.mode === 'elevation' ? state.elevAngle : state.lieAngle;
+      state.currentAngle = state.mode === 'putter' ? state.elevAngle : state.lieAngle;
       el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
       updateUI();
     }
@@ -1099,16 +1159,25 @@
 
       // 배지 상태
       el.slopeBadge.className = 'slope-label';
-      if (absDeg < 1.5) {
-        el.slopeBadge.textContent = '평지 (FLAT)';
-      } else if (state.mode === 'elevation') {
-        el.slopeBadge.textContent = deg > 0 ? '오르막 경사' : '내리막 경사';
-        if (absDeg >= 8) el.slopeBadge.classList.add('danger');
-        else if (absDeg >= 4) el.slopeBadge.classList.add('warn');
+      if (state.mode === 'putter') {
+        const totalMag = Math.hypot(state.elevAngle, state.lieAngle);
+        if (totalMag < 0.8) {
+          el.slopeBadge.textContent = '그린 평지 (FLAT)';
+        } else {
+          const ud = Math.abs(state.elevAngle) < 0.6 ? '' : (state.elevAngle > 0 ? '오르막' : '내리막');
+          const lr = Math.abs(state.lieAngle) < 0.6 ? '' : (state.lieAngle > 0 ? '우→좌 훅' : '좌→우 슬라이스');
+          el.slopeBadge.textContent = [ud, lr].filter(Boolean).join(' · ') || '미세 경사';
+          if (totalMag >= 3.5) el.slopeBadge.classList.add('danger');
+          else if (totalMag >= 1.8) el.slopeBadge.classList.add('warn');
+        }
       } else {
-        el.slopeBadge.textContent = deg > 0 ? '발끝 오르막 (공 높음)' : '발끝 내리막 (공 낮음)';
-        if (absDeg >= 8) el.slopeBadge.classList.add('danger');
-        else if (absDeg >= 4) el.slopeBadge.classList.add('warn');
+        if (absDeg < 1.5) {
+          el.slopeBadge.textContent = '평지 (FLAT)';
+        } else {
+          el.slopeBadge.textContent = deg > 0 ? '발끝 오르막 (공 높음)' : '발끝 내리막 (공 낮음)';
+          if (absDeg >= 8) el.slopeBadge.classList.add('danger');
+          else if (absDeg >= 4) el.slopeBadge.classList.add('warn');
+        }
       }
 
       updateCalculations();
@@ -1120,34 +1189,56 @@
       const absDeg = Math.abs(deg);
       const dist = state.targetDist;
 
-      if (state.mode === 'elevation') {
-        // 고저차(m) = 거리 * sin(deg)
-        const heightDiff = dist * Math.sin(deg * Math.PI / 180);
-        // 오르막은 탄도 손실 포함 약 1.15배, 내리막은 런 포함 약 0.9배 보정
-        const adjust = heightDiff >= 0 ? heightDiff * 1.15 : heightDiff * 0.9;
-        const playDist = Math.max(10, Math.round(dist + adjust));
-        const delta = playDist - dist;
-        const bestClub = findBestClub(playDist);
+      if (state.mode === 'putter') {
+        const pd = state.puttDist;
+        const speedFactor = state.greenSpeed / 2.8;
+        const elevPct = Math.tan(state.elevAngle * Math.PI / 180) * 100;
+        const sidePct = Math.tan(state.lieAngle * Math.PI / 180) * 100;
 
-        el.metric1Label.textContent = '공략 보정 거리';
-        el.metric1Value.textContent = `${playDist}m`;
+        // 오르막/내리막 체감 퍼팅 거리 (빠른 그린일수록 내리막 민감도 상승)
+        const elevAdj = elevPct >= 0
+          ? (elevPct * 0.10) / Math.sqrt(speedFactor)
+          : elevPct * 0.15 * speedFactor;
+        const playDist = Math.max(0.4, Math.min(pd * 2.2, pd * (1 + elevAdj)));
+        const delta = playDist - pd;
+
+        // 좌/우 브레이크 (홀컵 지름 10.8cm 기준)
+        // 오른쪽이 높으면(lieAngle > 0) 공이 왼쪽으로 휘어 우측 에이밍
+        const absSidePct = Math.abs(sidePct);
+        const breakCm = pd * absSidePct * 3.8 * speedFactor;
+        const cups = breakCm / 10.8;
+        const aimDir = state.lieAngle > 0 ? '우측' : '좌측';
+        const curveDesc = state.lieAngle > 0 ? '우→좌 훅 라인' : '좌→우 슬라이스 라인';
+
+        el.metric1Label.textContent = '퍼팅 체감 거리';
+        el.metric1Value.textContent = `${playDist.toFixed(1)}m`;
         el.metric1Value.className = 'metric-value emerald';
-        el.metric1Sub.textContent = `고저차 ${heightDiff >= 0 ? '+' : ''}${heightDiff.toFixed(1)}m (${delta >= 0 ? '+' : ''}${delta}m)`;
+        el.metric1Sub.textContent = `경사 ${elevPct >= 0 ? '+' : ''}${elevPct.toFixed(1)}% · 실제 ${pd}m (${delta >= 0 ? '+' : ''}${delta.toFixed(1)}m)`;
 
-        el.metric2Label.textContent = '추천 클럽';
-        el.metric2Value.textContent = bestClub.short;
-        el.metric2Value.className = 'metric-value';
-        el.metric2Sub.textContent = `기준 ${bestClub.dist}m · ${absDeg >= 6 ? '75~80% 컨트롤 스윙' : '정상 리듬 스윙'}`;
+        el.metric2Label.textContent = absSidePct < 0.4 ? '브레이크 조준' : `홀컵 ${aimDir} 조준`;
+        el.metric2Value.textContent = absSidePct < 0.4 ? '직선' : `${cups.toFixed(1)}컵`;
+        el.metric2Value.className = cups >= 3 ? 'metric-value amber' : 'metric-value';
+        el.metric2Sub.textContent = absSidePct < 0.4 ? '좌/우 경사 거의 없음' : `약 ${Math.round(breakCm)}cm · ${curveDesc}`;
 
-        el.diagramBadge.textContent = absDeg < 1.5 ? '수평 탄도' : (deg > 0 ? '오르막 (탄도 높음)' : '내리막 (탄도 낮음)');
-        drawElevationDiagram(deg, heightDiff);
+        const badgeParts = [];
+        if (Math.abs(elevPct) >= 0.4) badgeParts.push(elevPct > 0 ? `오르막 ${elevPct.toFixed(1)}%` : `내리막 ${elevPct.toFixed(1)}%`);
+        if (absSidePct >= 0.4) badgeParts.push(`${aimDir} ${cups.toFixed(1)}컵`);
+        el.diagramBadge.textContent = badgeParts.length ? badgeParts.join(' · ') : '직선 스트레이트';
 
-        if (absDeg < 1.5) {
-          el.tipBox.innerHTML = `<strong>평지 공략:</strong> ${dist}m 거리를 평소 <strong>${bestClub.name}</strong> 리듬으로 자신 있게 치세요.`;
-        } else if (deg > 0) {
-          el.tipBox.innerHTML = `<strong>오르막 팁:</strong> 어깨선을 경사와 평행하게 맞추세요. 탄도가 높아지고 약한 훅이 걸릴 수 있으므로 <strong>${bestClub.short}</strong>로 한 클럽 넉넉히 잡고 <strong>타깃 살짝 우측</strong>을 보세요.`;
+        drawPuttDiagram(state.lieAngle, cups, elevPct);
+
+        if (Math.abs(elevPct) < 0.4 && absSidePct < 0.4) {
+          el.tipBox.innerHTML = `<strong>직선 퍼팅:</strong> 경사가 거의 없습니다. <strong>${pd}m</strong> 정타 스트로크로 홀컵 정중앙을 노리세요.`;
         } else {
-          el.tipBox.innerHTML = `<strong>내리막 팁:</strong> 공을 오른발 쪽에 살짝 두고 어깨선을 경사와 맞추세요. 낮게 굴러가며 약한 슬라이스가 날 수 있으니 <strong>${bestClub.short}</strong>로 간결하게 치고 <strong>타깃 살짝 좌측</strong>을 보세요.`;
+          const distTip = Math.abs(elevPct) < 0.4
+            ? `<strong>${pd}m</strong> 그대로 치고`
+            : elevPct > 0
+              ? `<strong>${playDist.toFixed(1)}m 느낌</strong>으로 조금 과감하게 치고`
+              : `<strong>${playDist.toFixed(1)}m 느낌</strong>으로 힘을 빼서 굴리고`;
+          const aimTip = absSidePct < 0.4
+            ? `<strong>홀컵 정중앙</strong>을 보세요.`
+            : `<strong>홀컵 ${aimDir} ${cups.toFixed(1)}컵(약 ${Math.round(breakCm)}cm)</strong>을 겨냥하세요.`;
+          el.tipBox.innerHTML = `<strong>퍼팅 팁 (${state.greenSpeed.toFixed(1)}m 그린):</strong> ${distTip}, ${aimTip}`;
         }
       } else {
         // 좌/우 라이각 (발끝 오르막/내리막) 보정치 계산
@@ -1241,8 +1332,38 @@
       `;
     }
 
+    // 퍼팅 라인 SVG 다이어그램 (위에서 본 그린)
+    function drawPuttDiagram(lieDeg, cups, elevPct) {
+      const clampedCups = Math.max(0, Math.min(8, cups));
+      const dir = lieDeg > 0 ? 1 : -1; // 오른쪽 높음 -> 우측 에이밍 후 좌측으로 휨
+      const aimOffsetPx = clampedCups * 4.5 * dir;
+      const cupX = 278;
+      const cupY = 56;
+      const ballX = 42;
+      const ballY = 56;
+      const aimY = cupY + aimOffsetPx; // SVG 아래쪽이 우측, 위쪽이 좌측
+      const ctrlX = 185;
+      const ctrlY = cupY + aimOffsetPx * 1.1;
+
+      el.diagramSvg.innerHTML = `
+        <rect x="14" y="10" width="292" height="92" rx="14" fill="rgba(16, 185, 129, 0.08)" stroke="#1e293b" stroke-width="1"/>
+        <line x1="${ballX}" y1="${ballY}" x2="${cupX}" y2="${cupY}" stroke="#334155" stroke-width="1.2" stroke-dasharray="4 4"/>
+        ${clampedCups >= 0.35 ? `
+          <line x1="${ballX}" y1="${ballY}" x2="${cupX}" y2="${aimY}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <circle cx="${cupX}" cy="${aimY}" r="5" fill="none" stroke="#f59e0b" stroke-width="1.8"/>
+          <text x="${cupX - 6}" y="${aimY + (dir > 0 ? 15 : -8)}" fill="#fbbf24" font-size="9.5" font-weight="700" text-anchor="end">에이밍 ${cups.toFixed(1)}컵</text>
+        ` : ''}
+        <path d="M ${ballX} ${ballY} Q ${ctrlX} ${ctrlY} ${cupX} ${cupY}" fill="none" stroke="#34d399" stroke-width="2.5"/>
+        <circle cx="${cupX}" cy="${cupY}" r="8" fill="#020617" stroke="#94a3b8" stroke-width="1.8"/>
+        <circle cx="${ballX}" cy="${ballY}" r="5" fill="#f8fafc"/>
+        <text x="${ballX}" y="${ballY + 20}" fill="#94a3b8" font-size="10" text-anchor="middle">볼</text>
+        <text x="${cupX}" y="${cupY + (dir > 0 ? -13 : 20)}" fill="#cbd5e1" font-size="10" font-weight="700" text-anchor="middle">홀컵</text>
+        <text x="160" y="24" fill="#64748b" font-size="9.5" text-anchor="middle">${Math.abs(elevPct) < 0.4 ? '평지 스피드' : (elevPct > 0 ? '▲ 오르막' : '▼ 내리막')}</text>
+      `;
+    }
+
     // 이벤트 리스너 바인딩
-    el.modeElevation.addEventListener('click', () => setMode('elevation'));
+    el.modePutter.addEventListener('click', () => setMode('putter'));
     el.modeLie.addEventListener('click', () => setMode('lie'));
     el.btnSensor.addEventListener('click', enableSensor);
 
@@ -1288,10 +1409,25 @@
       el.bubbleBall.classList.remove('hold');
       el.btnHold.textContent = '각도 고정 (HOLD)';
       const val = parseFloat(e.target.value);
-      if (state.mode === 'elevation') state.elevAngle = val;
+      if (state.mode === 'putter') state.elevAngle = val;
       else state.lieAngle = val;
       state.currentAngle = val;
       updateUI();
+    });
+
+    el.puttDistSlider.addEventListener('input', (e) => {
+      state.puttDist = parseFloat(e.target.value);
+      el.puttDistInput.value = state.puttDist;
+      updateCalculations();
+    });
+
+    el.puttDistInput.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (!isNaN(val) && val >= 0.5 && val <= 40) {
+        state.puttDist = val;
+        el.puttDistSlider.value = Math.min(25, Math.max(1, val));
+        updateCalculations();
+      }
     });
 
     el.distSlider.addEventListener('input', (e) => {
@@ -1310,8 +1446,9 @@
     });
 
     // 초기화 실행
+    renderSpeeds();
     renderClubs();
-    updateUI();
+    setMode('putter');
   </script>
 </body>
 </html>
