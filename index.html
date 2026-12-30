@@ -77,6 +77,9 @@
       border: 1px solid var(--border);
       border-radius: 18px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .calc-card {
@@ -85,6 +88,8 @@
       display: flex;
       flex-direction: column;
       gap: 9px;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .header {
@@ -226,6 +231,7 @@
 
     .compass-meta {
       width: 100%;
+      height: 26px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -233,18 +239,24 @@
       font-weight: 700;
       padding: 0 2px;
     }
-    .shot-label { color: var(--amber-light); display: inline-flex; align-items: center; gap: 6px; }
-    .shot-label .amber-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--amber); }
-    .shot-deg { color: var(--text); font-variant-numeric: tabular-nums; }
+    .shot-label { color: var(--amber-light); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .shot-label .amber-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--amber); flex-shrink: 0; }
+    .shot-deg { color: var(--text); font-variant-numeric: tabular-nums; display: inline-block; min-width: 72px; }
 
     .wind-rel-badge {
-      padding: 3px 8px;
+      padding: 0 8px;
+      height: 24px;
+      line-height: 22px;
+      min-width: 86px;
+      text-align: center;
       border-radius: 8px;
       background: #0f172a;
       border: 1px solid rgba(148, 163, 184, 0.25);
       color: var(--cyan-light);
       font-size: 11px;
       font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .compass-stage {
@@ -333,53 +345,59 @@
 
     .club-banner {
       width: 100%;
-      height: 36px;
-      line-height: 36px;
-      padding: 0 12px;
+      max-width: 100%;
+      height: 38px;
+      padding: 0 10px;
       border-radius: 12px;
       background: rgba(16, 185, 129, 0.18);
       border: 1px solid rgba(16, 185, 129, 0.35);
       color: var(--emerald-light);
       font-size: 14px;
       font-weight: 800;
-      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      flex-shrink: 0;
     }
 
-    .dist-compare { display: flex; align-items: baseline; justify-content: space-evenly; gap: 8px; padding: 2px 0; }
+    .dist-compare { display: flex; align-items: baseline; justify-content: space-evenly; gap: 8px; height: 40px; padding: 2px 0; overflow: hidden; }
     .dist-group { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
     .dist-tag { font-size: 13px; font-weight: 700; color: var(--text-muted); }
     .dist-tag.adj { color: var(--emerald); }
-    .dist-num { font-size: 28px; font-weight: 900; color: #e2e8f0; font-variant-numeric: tabular-nums; line-height: 1; }
-    .dist-num.adj { font-size: 36px; color: var(--emerald-light); }
+    .dist-num { font-size: 28px; font-weight: 900; color: #e2e8f0; font-variant-numeric: tabular-nums; line-height: 1; display: inline-block; min-width: 56px; text-align: right; }
+    .dist-num.adj { font-size: 36px; color: var(--emerald-light); min-width: 72px; }
     .dist-unit { font-size: 13px; font-weight: 700; color: var(--text-dim); }
     .dist-unit.adj { color: var(--emerald); }
-    .dist-arrow { font-size: 20px; font-weight: 900; color: #475569; }
+    .dist-arrow { font-size: 20px; font-weight: 900; color: #475569; flex-shrink: 0; }
 
-    .vector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .vector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; width: 100%; }
     .vector-box {
       background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 12px;
-      padding: 8px 10px;
+      padding: 0 10px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 4px;
+      min-width: 0;
+      overflow: hidden;
     }
-    .vector-label { font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
-    .vector-val { font-size: 13px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .vector-label { font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+    .vector-val { font-size: 13px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
     .vector-val.head { color: var(--rose-light); }
     .vector-val.tail { color: var(--emerald-light); }
     .vector-val.cross { color: var(--cyan-light); }
 
-    .dist-notes { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; padding: 2px 2px 0; }
-    .dist-diff { color: var(--text-sub); }
-    .drift-note { color: var(--amber-light); }
+    .dist-notes { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 22px; line-height: 22px; font-size: 12px; font-weight: 700; padding: 0 2px; overflow: hidden; }
+    .dist-diff { color: var(--text-sub); white-space: nowrap; }
+    .drift-note { color: var(--amber-light); white-space: nowrap; text-align: right; }
 
-    .side-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .side-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 100%; }
 
     .metrics-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .metric-card { padding: 9px 4px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
