@@ -908,7 +908,7 @@
     }
 
     function applySensorAngle() {
-      const raw = state.mode === 'elevation' ? state.rawBeta : state.rawGamma;
+      const raw = state.mode === 'elevation' ? state.rawBeta : -state.rawGamma;
       let val = raw - state.zeroOffset;
       // 범위 제한 (-25 ~ 25)
       if (val > 25) val = 25;
@@ -1136,7 +1136,7 @@
 
     el.btnCalibrate.addEventListener('click', () => {
       if (state.sensorActive) {
-        state.zeroOffset = state.mode === 'elevation' ? state.rawBeta : state.rawGamma;
+        state.zeroOffset = state.mode === 'elevation' ? state.rawBeta : -state.rawGamma;
         applySensorAngle();
         showToast('현재 위치가 0° 기준점으로 설정되었습니다.');
       } else {
