@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>골프 필드 경사 측정기 & 보정 계산기</title>
+  <style>
+    :root {
+      --bg-dark: #0b1120;
+      --bg-card: #131c31;
+      --bg-card-hover: #1a2640;
+      --border: #243352;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-dim: rgba(16, 185, 129, 0.16);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.16);
+      --rose: #f43f5e;
+      --rose-dim: rgba(244, 63, 94, 0.16);
+      --sky: #38bdf8;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 12px 12px 32px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 헤더 */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--emerald-bright);
+      font-weight: 600;
+    }
+
+    .sensor-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sensor-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .sensor-badge.active {
+      border-color: var(--emerald);
+      color: var(--emerald-bright);
+      background: var(--emerald-dim);
+    }
+
+    .sensor-badge.active .sensor-dot {
+      background: var(--emerald-bright);
+      box-shadow: 0 0 8px var(--emerald-bright);
+    }
+
+    /* 공통 카드 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 모드 전환 탭 */
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #090e1a;
+      padding: 5px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 11px 8px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .mode-btn span {
+      font-size: 0.68rem;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #022c22;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+    }
+
+    .mode-btn.active span {
+      color: #022c22;
+      opacity: 0.9;
+      font-weight: 600;
+    }
+
+    /* 실시간 수평계 & 각도 디스플레이 */
+    .level-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+    }
+
+    .angle-readout {
+      width: 100%;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .angle-main {
+      font-size: 3.4rem;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: var(--text-main);
+    }
+
+    .angle-main.hold {
+      color: var(--amber);
+    }
+
+    .angle-unit {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--emerald-bright);
+      margin-left: 2px;
+    }
+
+    .angle-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    .slope-percent {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--sky);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slope-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--emerald-dim);
+      color: var(--emerald-bright);
+    }
+
+    .slope-label.warn {
+      background: var(--amber-dim);
+      color: var(--amber);
+    }
+
+    .slope-label.danger {
+      background: var(--rose-dim);
+      color: var(--rose);
+    }
+
+    /* 버블 레벨 튜브 */
+    .bubble-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bubble-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      padding: 0 4px;
+    }
+
+    .bubble-track {
+      width: 100%;
+      height: 44px;
+      background: #080d18;
+      border-radius: 999px;
+      border: 2px solid var(--border);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.6);
+    }
+
+    /* 눈금선 */
+    .bubble-track::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent calc(10% - 1px),
+        rgba(148, 163, 184, 0.2) calc(10% - 1px),
+        rgba(148, 163, 184, 0.2) 10%
+      );
+    }
+
+    .bubble-center-zone {
+      width: 52px;
+      height: 100%;
+      border-left: 2px solid rgba(52, 211, 153, 0.55);
+      border-right: 2px solid rgba(52, 211, 153, 0.55);
+      background: rgba(16, 185, 129, 0.08);
+      z-index: 1;
+    }
+
+    .bubble-ball {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #6ee7b7, #10b981 60%, #047857);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.7), inset 0 -2px 4px rgba(0,0,0,0.3);
+      left: calc(50% - 17px);
+      transition: transform 0.08s ease-out;
+      z-index: 2;
+    }
+
+    .bubble-ball.hold {
+      background: radial-gradient(circle at 32% 32%, #fde68a, #f59e0b 60%, #b45309);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.75);
+    }
+
+    /* 액션 버튼 (센서 권한, 고정, 영점) */
+    .control-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 13px 10px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      border: none;
+      color: #022c22;
+      font-weight: 800;
+      font-size: 0.92rem;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-hold.active {
+      background: var(--amber);
+      color: #1c1917;
+      border-color: var(--amber);
+    }
+
+    /* 수동 슬라이더 */
+    .manual-box {
+      width: 100%;
+      background: #0b1222;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .manual-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .reset-link {
+      background: none;
+      border: none;
+      color: var(--emerald-bright);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+      border: 3px solid #0b1120;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+      cursor: pointer;
+    }
+
+    /* 클럽 선택 & 목표 거리 */
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .club-grid {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 7px;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+
+    .club-grid::-webkit-scrollbar {
+      display: none;
+    }
+
+    .club-chip {
+      flex: 0 0 auto;
+      background: #0b1222;
+      border: 1.5px solid var(--border);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 72px;
+      transition: all 0.15s ease;
+    }
+
+    .club-chip .c-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .club-chip .c-dist {
+      font-size: 0.68rem;
+      color: var(--text-sub);
+      margin-top: 1px;
+    }
+
+    .club-chip.active {
+      background: var(--emerald-dim);
+      border-color: var(--emerald-bright);
+      color: var(--emerald-bright);
+    }
+
+    .club-chip.active .c-dist {
+      color: #a7f3d0;
+    }
+
+    .dist-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #0b1222;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .dist-input-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .dist-input {
+      width: 66px;
+      background: #131c31;
+      border: 1px solid var(--border);
+      color: var(--emerald-bright);
+      font-size: 1.35rem;
+      font-weight: 900;
+      text-align: right;
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dist-unit {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    /* 결과 대시보드 */
+    .result-card {
+      background: linear-gradient(160deg, #132338 0%, #0f1b2d 100%);
+      border: 1.5px solid rgba(16, 185, 129, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .result-hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: rgba(8, 13, 24, 0.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      font-weight: 700;
+    }
+
+    .metric-value {
+      font-size: 1.65rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .metric-value.emerald {
+      color: var(--emerald-bright);
+    }
+
+    .metric-value.amber {
+      color: var(--amber);
+    }
+
+    .metric-sub {
+      font-size: 0.74rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    /* 시각적 에이밍 가이드 다이어그램 */
+    .diagram-box {
+      background: #081218;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .diagram-title {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .diagram-svg {
+      width: 100%;
+      max-width: 320px;
+      height: 112px;
+      display: block;
+    }
+
+    /* 실전 팁 박스 */
+    .tip-box {
+      background: rgba(16, 185, 129, 0.08);
+      border-left: 4px solid var(--emerald);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+
+    .tip-box strong {
+      color: var(--emerald-bright);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b;
+      color: var(--text-main);
+      border: 1px solid var(--emerald);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 999;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- 헤더 -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#022c22" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+            <line x1="4" y1="22" x2="4" y2="15"></line>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">필드 경사 & 보정 계산기</div>
+          <div class="brand-sub">MY BAG · T250 / G430 / Qi4d</div>
+        </div>
+      </div>
+      <div id="sensorBadge" class="sensor-badge">
+        <span class="sensor-dot"></span>
+        <span id="sensorBadgeText">수동 모드</span>
+      </div>
+    </header>
+
+    <!-- 측정 모드 선택 토글 -->
+    <div class="mode-toggle" role="tablist">
+      <button type="button" id="modeElevation" class="mode-btn active" role="tab" aria-selected="true">
+        앞/뒤 고저차
+        <span>오르막·내리막 거리 보정</span>
+      </button>
+      <button type="button" id="modeLie" class="mode-btn" role="tab" aria-selected="false">
+        좌/우 라이각
+        <span>발끝 오르막·내리막 에이밍</span>
+      </button>
+    </div>
+
+    <!-- 실시간 경사각 & 수평계 카드 -->
+    <section class="card level-card">
+      <div class="angle-readout">
+        <div class="angle-main" id="angleDisplay">0.0<span class="angle-unit">°</span></div>
+        <div class="angle-meta">
+          <div class="slope-percent" id="percentDisplay">0.0%</div>
+          <div class="slope-label" id="slopeBadge">평지 (FLAT)</div>
+        </div>
+      </div>
+
+      <!-- 버블 레벨 게이지 -->
+      <div class="bubble-wrap">
+        <div class="bubble-labels">
+          <span id="labelLeft">내리막 (-)</span>
+          <span>0° 수평</span>
+          <span id="labelRight">오르막 (+)</span>
+        </div>
+        <div class="bubble-track">
+          <div class="bubble-center-zone"></div>
+          <div id="bubbleBall" class="bubble-ball"></div>
+        </div>
+      </div>
+
+      <!-- 버튼 컨트롤 -->
+      <div class="control-row">
+        <button type="button" id="btnSensor" class="btn btn-primary">
+          스마트폰 센서 연결하기 (iOS/Android)
+        </button>
+        <button type="button" id="btnHold" class="btn btn-hold">
+          각도 고정 (HOLD)
+        </button>
+        <button type="button" id="btnCalibrate" class="btn">
+          현재 위치 영점 (0°)
+        </button>
+      </div>
+
+      <!-- PC / 수동 테스트용 슬라이더 -->
+      <div class="manual-box">
+        <div class="manual-header">
+          <span>수동 각도 조절 (-20° ~ +20°)</span>
+          <button type="button" id="btnResetAngle" class="reset-link">0° 초기화</button>
+        </div>
+        <input type="range" id="angleSlider" min="-20" max="20" step="0.5" value="0">
+      </div>
+    </section>
+
+    <!-- 클럽 선택 & 목표 거리 -->
+    <section class="card">
+      <div class="section-title">
+        <span>사용 클럽 선택</span>
+        <span id="selectedClubInfo" style="color: var(--emerald-bright);">7I · 142m 기준</span>
+      </div>
+      <div class="club-grid" id="clubGrid">
+        <!-- JS로 클럽 칩 렌더링 -->
+      </div>
+
+      <div class="dist-row">
+        <div style="flex: 1;">
+          <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-sub); margin-bottom: 6px;">목표 핀 거리 조절</div>
+          <input type="range" id="distSlider" min="30" max="260" step="1" value="142">
+        </div>
+        <div class="dist-input-wrap">
+          <input type="number" id="distInput" class="dist-input" min="20" max="300" value="142">
+          <span class="dist-unit">m</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 계산 결과 대시보드 -->
+    <section class="card result-card">
+      <div class="result-hero">
+        <div class="metric-box">
+          <span class="metric-label" id="metric1Label">공략 보정 거리</span>
+          <span class="metric-value emerald" id="metric1Value">142m</span>
+          <span class="metric-sub" id="metric1Sub">실제 거리 대비 +0m</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-label" id="metric2Label">추천 클럽</span>
+          <span class="metric-value" id="metric2Value" style="font-size: 1.35rem;">7I</span>
+          <span class="metric-sub" id="metric2Sub">100% 정상 스윙</span>
+        </div>
+      </div>
+
+      <!-- 시각적 에이밍 / 경사 다이어그램 -->
+      <div class="diagram-box">
+        <div class="diagram-title">
+          <span id="diagramTitle">그린 에이밍 & 탄도 가이드</span>
+          <span id="diagramBadge" style="color: var(--emerald-bright);">직선 공략</span>
+        </div>
+        <svg id="diagramSvg" class="diagram-svg" viewBox="0 0 320 112" xmlns="http://www.w3.org/2000/svg">
+          <!-- JS에서 모드별 동적 렌더링 -->
+        </svg>
+      </div>
+
+      <!-- 실전 스윙 팁 -->
+      <div class="tip-box" id="tipBox">
+        <strong>실전 팁:</strong> 평지입니다. 평소 <strong>7I (142m)</strong> 리듬으로 자신 있게 공략하세요.
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">메시지</div>
+
+  <script>
+    // 사용자 실제 클럽 구성 및 평균 캐리/토탈 거리 기준
+    const CLUBS = [
+      { id: 'DR', name: 'Qi4d DR', short: 'DR', dist: 225, loft: 10.5, lieFactor: 0.45 },
+      { id: '5W', name: 'G430 5W', short: '5W', dist: 200, loft: 18, lieFactor: 0.65 },
+      { id: '4H', name: 'G430 4H', short: '4H', dist: 185, loft: 22, lieFactor: 0.75 },
+      { id: '5I', name: 'T250 5I', short: '5I', dist: 165, loft: 25, lieFactor: 0.85 },
+      { id: '6I', name: 'T250 6I', short: '6I', dist: 153, loft: 28, lieFactor: 0.92 },
+      { id: '7I', name: 'T250 7I', short: '7I', dist: 142, loft: 31, lieFactor: 1.00 },
+      { id: '8I', name: 'T250 8I', short: '8I', dist: 130, loft: 35, lieFactor: 1.12 },
+      { id: '9I', name: 'T250 9I', short: '9I', dist: 118, loft: 39, lieFactor: 1.25 },
+      { id: 'PW', name: 'T250 PW', short: 'PW', dist: 106, loft: 44, lieFactor: 1.38 },
+      { id: '48', name: 'T250 48°', short: '48°', dist: 95, loft: 48, lieFactor: 1.48 },
+      { id: '52', name: 'CLV 52°', short: '52°', dist: 82, loft: 52, lieFactor: 1.60 },
+      { id: '56', name: 'CLV 56°', short: '56°', dist: 70, loft: 56, lieFactor: 1.75 }
+    ];
+
+    // 상태 관리
+    const state = {
+      mode: 'elevation', // 'elevation' | 'lie'
+      sensorActive: false,
+      isHold: false,
+      rawBeta: 0,
+      rawGamma: 0,
+      zeroOffset: 0,
+      currentAngle: 0, // -20 ~ +20 도 (보정된 값)
+      selectedClubId: '7I',
+      targetDist: 142
+    };
+
+    // DOM 참조
+    const el = {
+      sensorBadge: document.getElementById('sensorBadge'),
+      sensorBadgeText: document.getElementById('sensorBadgeText'),
+      modeElevation: document.getElementById('modeElevation'),
+      modeLie: document.getElementById('modeLie'),
+      angleDisplay: document.getElementById('angleDisplay'),
+      percentDisplay: document.getElementById('percentDisplay'),
+      slopeBadge: document.getElementById('slopeBadge'),
+      labelLeft: document.getElementById('labelLeft'),
+      labelRight: document.getElementById('labelRight'),
+      bubbleBall: document.getElementById('bubbleBall'),
+      btnSensor: document.getElementById('btnSensor'),
+      btnHold: document.getElementById('btnHold'),
+      btnCalibrate: document.getElementById('btnCalibrate'),
+      btnResetAngle: document.getElementById('btnResetAngle'),
+      angleSlider: document.getElementById('angleSlider'),
+      clubGrid: document.getElementById('clubGrid'),
+      selectedClubInfo: document.getElementById('selectedClubInfo'),
+      distSlider: document.getElementById('distSlider'),
+      distInput: document.getElementById('distInput'),
+      metric1Label: document.getElementById('metric1Label'),
+      metric1Value: document.getElementById('metric1Value'),
+      metric1Sub: document.getElementById('metric1Sub'),
+      metric2Label: document.getElementById('metric2Label'),
+      metric2Value: document.getElementById('metric2Value'),
+      metric2Sub: document.getElementById('metric2Sub'),
+      diagramTitle: document.getElementById('diagramTitle'),
+      diagramBadge: document.getElementById('diagramBadge'),
+      diagramSvg: document.getElementById('diagramSvg'),
+      tipBox: document.getElementById('tipBox'),
+      toast: document.getElementById('toast')
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2200);
+    }
+
+    // 클럽 칩 렌더링
+    function renderClubs() {
+      el.clubGrid.innerHTML = '';
+      CLUBS.forEach(club => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'club-chip' + (club.id === state.selectedClubId ? ' active' : '');
+        btn.innerHTML = `<span class="c-name">${club.short}</span><span class="c-dist">${club.dist}m</span>`;
+        btn.addEventListener('click', () => {
+          state.selectedClubId = club.id;
+          state.targetDist = club.dist;
+          el.distSlider.value = club.dist;
+          el.distInput.value = club.dist;
+          el.selectedClubInfo.textContent = `${club.name} · ${club.dist}m 기준`;
+          renderClubs();
+          updateCalculations();
+        });
+        el.clubGrid.appendChild(btn);
+      });
+    }
+
+    // 모드 변경
+    function setMode(mode) {
+      state.mode = mode;
+      state.isHold = false;
+      state.zeroOffset = 0;
+      el.btnHold.classList.remove('active');
+      el.btnHold.textContent = '각도 고정 (HOLD)';
+      el.angleDisplay.classList.remove('hold');
+      el.bubbleBall.classList.remove('hold');
+
+      if (mode === 'elevation') {
+        el.modeElevation.classList.add('active');
+        el.modeElevation.setAttribute('aria-selected', 'true');
+        el.modeLie.classList.remove('active');
+        el.modeLie.setAttribute('aria-selected', 'false');
+        el.labelLeft.textContent = '내리막 (-)';
+        el.labelRight.textContent = '오르막 (+)';
+        el.diagramTitle.textContent = '고저차 & 탄도 가이드';
+      } else {
+        el.modeLie.classList.add('active');
+        el.modeLie.setAttribute('aria-selected', 'true');
+        el.modeElevation.classList.remove('active');
+        el.modeElevation.setAttribute('aria-selected', 'false');
+        el.labelLeft.textContent = '발끝 내리막 (-)';
+        el.labelRight.textContent = '발끝 오르막 (+)';
+        el.diagramTitle.textContent = '좌/우 에이밍 가이드 (위에서 본 그린)';
+      }
+
+      if (state.sensorActive) {
+        applySensorAngle();
+      } else {
+        updateUI();
+      }
+    }
+
+    // 센서 이벤트 핸들러
+    function handleOrientation(event) {
+      if (event.beta === null && event.gamma === null) return;
+      state.rawBeta = event.beta || 0;
+      state.rawGamma = event.gamma || 0;
+      if (!state.isHold) {
+        applySensorAngle();
+      }
+    }
+
+    function applySensorAngle() {
+      const raw = state.mode === 'elevation' ? state.rawBeta : state.rawGamma;
+      let val = raw - state.zeroOffset;
+      // 범위 제한 (-25 ~ 25)
+      if (val > 25) val = 25;
+      if (val < -25) val = -25;
+      state.currentAngle = Math.round(val * 2) / 2;
+      el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
+      updateUI();
+    }
+
+    // iOS 13+ 권한 요청 포함 센서 활성화
+    async function enableSensor() {
+      try {
+        if (typeof DeviceOrientationEvent === 'undefined') {
+          showToast('이 기기는 방향 센서를 지원하지 않습니다. 슬라이더를 사용하세요.');
+          return;
+        }
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          const permission = await DeviceOrientationEvent.requestPermission();
+          if (permission !== 'granted') {
+            showToast('센서 권한이 거부되었습니다. 수동 슬라이더를 이용해주세요.');
+            return;
+          }
+        }
+        window.addEventListener('deviceorientation', handleOrientation, true);
+        state.sensorActive = true;
+        el.sensorBadge.classList.add('active');
+        el.sensorBadgeText.textContent = '센서 연동됨';
+        el.btnSensor.textContent = '센서 측정 중 (스마트폰을 지면에 대세요)';
+        el.btnSensor.style.background = '#1e293b';
+        el.btnSensor.style.color = '#34d399';
+        el.btnSensor.style.border = '1px solid #10b981';
+        showToast('스마트폰 경사 센서가 켜졌습니다!');
+      } catch (err) {
+        showToast('센서 연결 오류: 수동 슬라이더로 조작할 수 있습니다.');
+      }
+    }
+
+    // 목표 거리에 가장 가까운 추천 클럽 찾기
+    function findBestClub(targetPlayDist) {
+      let best = CLUBS[0];
+      let minDiff = Math.abs(best.dist - targetPlayDist);
+      for (const c of CLUBS) {
+        const diff = Math.abs(c.dist - targetPlayDist);
+        if (diff < minDiff) {
+          minDiff = diff;
+          best = c;
+        }
+      }
+      return best;
+    }
+
+    // 전체 UI & 계산 업데이트
+    function updateUI() {
+      const deg = state.currentAngle;
+      const absDeg = Math.abs(deg);
+      const slopePct = Math.tan(deg * Math.PI / 180) * 100;
+
+      // 각도 및 경사율 텍스트
+      const sign = deg > 0 ? '+' : '';
+      el.angleDisplay.innerHTML = `${sign}${deg.toFixed(1)}<span class="angle-unit">°</span>`;
+      el.percentDisplay.textContent = `${sign}${slopePct.toFixed(1)}%`;
+
+      // 버블 레벨 이동 (-20° ~ +20° -> -42% ~ +42%)
+      const clamped = Math.max(-20, Math.min(20, deg));
+      const percentShift = (clamped / 20) * 140; // px 근사 이동
+      el.bubbleBall.style.transform = `translateX(${percentShift}px)`;
+
+      // 배지 상태
+      el.slopeBadge.className = 'slope-label';
+      if (absDeg < 1.5) {
+        el.slopeBadge.textContent = '평지 (FLAT)';
+      } else if (state.mode === 'elevation') {
+        el.slopeBadge.textContent = deg > 0 ? '오르막 경사' : '내리막 경사';
+        if (absDeg >= 8) el.slopeBadge.classList.add('danger');
+        else if (absDeg >= 4) el.slopeBadge.classList.add('warn');
+      } else {
+        el.slopeBadge.textContent = deg > 0 ? '발끝 오르막 (공 높음)' : '발끝 내리막 (공 낮음)';
+        if (absDeg >= 8) el.slopeBadge.classList.add('danger');
+        else if (absDeg >= 4) el.slopeBadge.classList.add('warn');
+      }
+
+      updateCalculations();
+    }
+
+    function updateCalculations() {
+      const club = CLUBS.find(c => c.id === state.selectedClubId) || CLUBS[5];
+      const deg = state.currentAngle;
+      const absDeg = Math.abs(deg);
+      const dist = state.targetDist;
+
+      if (state.mode === 'elevation') {
+        // 고저차(m) = 거리 * sin(deg)
+        const heightDiff = dist * Math.sin(deg * Math.PI / 180);
+        // 오르막은 탄도 손실 포함 약 1.15배, 내리막은 런 포함 약 0.9배 보정
+        const adjust = heightDiff >= 0 ? heightDiff * 1.15 : heightDiff * 0.9;
+        const playDist = Math.max(10, Math.round(dist + adjust));
+        const delta = playDist - dist;
+        const bestClub = findBestClub(playDist);
+
+        el.metric1Label.textContent = '공략 보정 거리';
+        el.metric1Value.textContent = `${playDist}m`;
+        el.metric1Value.className = 'metric-value emerald';
+        el.metric1Sub.textContent = `고저차 ${heightDiff >= 0 ? '+' : ''}${heightDiff.toFixed(1)}m (${delta >= 0 ? '+' : ''}${delta}m)`;
+
+        el.metric2Label.textContent = '추천 클럽';
+        el.metric2Value.textContent = bestClub.short;
+        el.metric2Value.className = 'metric-value';
+        el.metric2Sub.textContent = `기준 ${bestClub.dist}m · ${absDeg >= 6 ? '75~80% 컨트롤 스윙' : '정상 리듬 스윙'}`;
+
+        el.diagramBadge.textContent = absDeg < 1.5 ? '수평 탄도' : (deg > 0 ? '오르막 (탄도 높음)' : '내리막 (탄도 낮음)');
+        drawElevationDiagram(deg, heightDiff);
+
+        if (absDeg < 1.5) {
+          el.tipBox.innerHTML = `<strong>평지 공략:</strong> ${dist}m 거리를 평소 <strong>${bestClub.name}</strong> 리듬으로 자신 있게 치세요.`;
+        } else if (deg > 0) {
+          el.tipBox.innerHTML = `<strong>오르막 팁:</strong> 어깨선을 경사와 평행하게 맞추세요. 탄도가 높아지고 약한 훅이 걸릴 수 있으므로 <strong>${bestClub.short}</strong>로 한 클럽 넉넉히 잡고 <strong>타깃 살짝 우측</strong>을 보세요.`;
+        } else {
+          el.tipBox.innerHTML = `<strong>내리막 팁:</strong> 공을 오른발 쪽에 살짝 두고 어깨선을 경사와 맞추세요. 낮게 굴러가며 약한 슬라이스가 날 수 있으니 <strong>${bestClub.short}</strong>로 간결하게 치고 <strong>타깃 살짝 좌측</strong>을 보세요.`;
+        }
+      } else {
+        // 좌/우 라이각 (발끝 오르막/내리막) 보정치 계산
+        // 기준: 7번 아이언(142m), 5도 경사 시 약 5~6m 좌우 휨
+        const aimOffsetRaw = absDeg * 1.15 * club.lieFactor * (dist / 142);
+        const aimOffset = Math.round(aimOffsetRaw * 2) / 2;
+        const direction = deg > 0 ? '우측' : '좌측';
+        const shotShape = deg > 0 ? '훅(왼쪽 당김)' : '슬라이스(오른쪽 밀림)';
+
+        el.metric1Label.textContent = absDeg < 1.0 ? '에이밍 보정' : `타깃 ${direction} 조준`;
+        el.metric1Value.textContent = absDeg < 1.0 ? '정중앙' : `${aimOffset.toFixed(1)}m`;
+        el.metric1Value.className = absDeg >= 5 ? 'metric-value amber' : 'metric-value emerald';
+        el.metric1Sub.textContent = absDeg < 1.0 ? '평지 라이 (구질 직선)' : `${shotShape} 대비`;
+
+        el.metric2Label.textContent = '거리 보정 추천';
+        if (absDeg < 1.5) {
+          el.metric2Value.textContent = club.short;
+          el.metric2Sub.textContent = '거리 변화 없음';
+        } else if (deg > 0) {
+          el.metric2Value.textContent = `${club.short} 짧게`;
+          el.metric2Sub.textContent = '그립 1~2인치 내려 잡기';
+        } else {
+          el.metric2Value.textContent = `반 클럽↑`;
+          el.metric2Sub.textContent = '무릎 굽히고 75% 스윙';
+        }
+
+        el.diagramBadge.textContent = absDeg < 1.0 ? '직선 에이밍' : `타깃 ${direction} ${aimOffset.toFixed(1)}m`;
+        drawLieDiagram(deg, aimOffset);
+
+        if (absDeg < 1.0) {
+          el.tipBox.innerHTML = `<strong>평지 라이:</strong> 발과 공의 높이가 같습니다. <strong>${club.name}</strong> 기본 에이밍으로 공략하세요.`;
+        } else if (deg > 0) {
+          el.tipBox.innerHTML = `<strong>발끝 오르막 팁:</strong> 공이 발보다 높아 <strong>왼쪽(훅)</strong>으로 감깁니다. 그립을 1~2인치 짧게 잡고 체중을 발가락 쪽에 둔 뒤 <strong>타깃 우측 ${aimOffset.toFixed(1)}m</strong>를 조준하세요.`;
+        } else {
+          el.tipBox.innerHTML = `<strong>발끝 내리막 팁:</strong> 공이 발보다 낮아 <strong>오른쪽(슬라이스)</strong>으로 밀립니다. 무릎을 깊게 굽히고 한 클럽 길게 잡아 <strong>타깃 좌측 ${aimOffset.toFixed(1)}m</strong>를 보고 75% 힘으로 스윙하세요.`;
+        }
+      }
+    }
+
+    // 고저차 SVG 다이어그램
+    function drawElevationDiagram(deg, heightDiff) {
+      const clamped = Math.max(-16, Math.min(16, deg));
+      const endY = 66 - (clamped / 16) * 32;
+      const startY = 66 + (clamped / 16) * 20;
+      const ctrlY = Math.min(startY, endY) - 36;
+
+      el.diagramSvg.innerHTML = `
+        <!-- 배경 수평 기준선 -->
+        <line x1="20" y1="${startY}" x2="295" y2="${startY}" stroke="#334155" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <!-- 지면 경사 -->
+        <path d="M 10 ${startY + 4} Q 160 ${(startY + endY)/2} 310 ${endY + 4} L 310 112 L 10 112 Z" fill="rgba(16,185,129,0.14)"/>
+        <path d="M 10 ${startY + 4} Q 160 ${(startY + endY)/2} 310 ${endY + 4}" fill="none" stroke="#10b981" stroke-width="2.5"/>
+        <!-- 샷 궤적 -->
+        <path d="M 42 ${startY} Q 160 ${ctrlY} 268 ${endY}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <!-- 공 위치 -->
+        <circle cx="42" cy="${startY - 2}" r="5" fill="#f8fafc" stroke="#10b981" stroke-width="1.5"/>
+        <!-- 깃발(핀) -->
+        <line x1="268" y1="${endY}" x2="268" y2="${endY - 24}" stroke="#f8fafc" stroke-width="2"/>
+        <polygon points="268,${endY - 24} 284,${endY - 19} 268,${endY - 14}" fill="#f43f5e"/>
+        <!-- 높이차 텍스트 -->
+        <text x="160" y="102" fill="#94a3b8" font-size="11" font-weight="700" text-anchor="middle">
+          예상 고저차: ${heightDiff >= 0 ? '+' : ''}${heightDiff.toFixed(1)}m
+        </text>
+      `;
+    }
+
+    // 좌/우 에이밍 SVG 다이어그램
+    function drawLieDiagram(deg, aimOffset) {
+      const targetX = 160;
+      // deg > 0 (발끝 오르막 -> 훅 -> 우측 조준)
+      const shift = Math.max(-68, Math.min(68, (deg / 15) * 62));
+      const aimX = targetX + shift;
+      const curveCtrlX = targetX - shift * 0.7;
+
+      el.diagramSvg.innerHTML = `
+        <!-- 그린 원형 -->
+        <ellipse cx="160" cy="28" rx="72" ry="18" fill="rgba(16,185,129,0.22)" stroke="#10b981" stroke-width="1.5"/>
+        <!-- 핀 -->
+        <circle cx="${targetX}" cy="28" r="5" fill="#f43f5e" stroke="#fff" stroke-width="1.5"/>
+        <text x="${targetX}" y="16" fill="#f8fafc" font-size="10" font-weight="700" text-anchor="middle">핀 (목표)</text>
+        <!-- 에이밍 직선 (조준 방향) -->
+        <line x1="160" y1="98" x2="${aimX}" y2="28" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3"/>
+        <circle cx="${aimX}" cy="28" r="4" fill="#f59e0b"/>
+        <!-- 실제 예상 구질 (휘어짐) -->
+        <path d="M 160 98 Q ${curveCtrlX} 58 ${targetX} 28" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+        <!-- 공 -->
+        <circle cx="160" cy="98" r="5.5" fill="#f8fafc" stroke="#10b981" stroke-width="1.5"/>
+        <!-- 범례 -->
+        <text x="14" y="104" fill="#f59e0b" font-size="10" font-weight="700">--- 조준선</text>
+        <text x="242" y="104" fill="#38bdf8" font-size="10" font-weight="700">─── 구질</text>
+      `;
+    }
+
+    // 이벤트 리스너 바인딩
+    el.modeElevation.addEventListener('click', () => setMode('elevation'));
+    el.modeLie.addEventListener('click', () => setMode('lie'));
+    el.btnSensor.addEventListener('click', enableSensor);
+
+    el.btnHold.addEventListener('click', () => {
+      state.isHold = !state.isHold;
+      el.btnHold.classList.toggle('active', state.isHold);
+      el.angleDisplay.classList.toggle('hold', state.isHold);
+      el.bubbleBall.classList.toggle('hold', state.isHold);
+      el.btnHold.textContent = state.isHold ? '고정 해제 (RESUME)' : '각도 고정 (HOLD)';
+      showToast(state.isHold ? '현재 각도가 고정되었습니다.' : '실시간 측정을 재개합니다.');
+    });
+
+    el.btnCalibrate.addEventListener('click', () => {
+      if (state.sensorActive) {
+        state.zeroOffset = state.mode === 'elevation' ? state.rawBeta : state.rawGamma;
+        applySensorAngle();
+        showToast('현재 위치가 0° 기준점으로 설정되었습니다.');
+      } else {
+        state.currentAngle = 0;
+        el.angleSlider.value = 0;
+        updateUI();
+        showToast('각도가 0°로 초기화되었습니다.');
+      }
+    });
+
+    el.btnResetAngle.addEventListener('click', () => {
+      state.zeroOffset = 0;
+      state.currentAngle = 0;
+      el.angleSlider.value = 0;
+      updateUI();
+    });
+
+    el.angleSlider.addEventListener('input', (e) => {
+      state.isHold = false;
+      el.btnHold.classList.remove('active');
+      el.angleDisplay.classList.remove('hold');
+      el.bubbleBall.classList.remove('hold');
+      el.btnHold.textContent = '각도 고정 (HOLD)';
+      state.currentAngle = parseFloat(e.target.value);
+      updateUI();
+    });
+
+    el.distSlider.addEventListener('input', (e) => {
+      state.targetDist = parseInt(e.target.value, 10);
+      el.distInput.value = state.targetDist;
+      updateCalculations();
+    });
+
+    el.distInput.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!isNaN(val) && val >= 10 && val <= 350) {
+        state.targetDist = val;
+        el.distSlider.value = Math.min(260, Math.max(30, val));
+        updateCalculations();
+      }
+    });
+
+    // 초기화 실행
+    renderClubs();
+    updateUI();
+  </script>
+</body>
+</html>
