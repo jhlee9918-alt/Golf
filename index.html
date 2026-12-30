@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b101b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>골프 풍향·풍속 나침반</title>
+  <style>
+    :root {
+      --bg-top: #17233b;
+      --bg-mid: #0b101b;
+      --bg-bot: #070b13;
+      --card: #121a2a;
+      --border: rgba(148, 163, 184, 0.22);
+      --border-strong: rgba(16, 185, 129, 0.38);
+      --text: #f8fafc;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --emerald: #10b981;
+      --emerald-light: #6ee7b7;
+      --cyan: #22d3ee;
+      --cyan-light: #67e8f9;
+      --amber: #f59e0b;
+      --amber-light: #fcd34d;
+      --rose: #f43f5e;
+      --rose-light: #fda4af;
+      --sky-light: #7dd3fc;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg-mid);
+      color: var(--text);
+      min-height: 100%;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg-mid) 55%, var(--bg-bot) 100%);
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      padding: calc(8px + env(safe-area-inset-top)) 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 760px) {
+      .app-shell { max-width: 900px; padding: 18px 20px 0; }
+      .main-grid {
+        display: grid;
+        grid-template-columns: 1.08fr 0.92fr;
+        gap: 14px;
+        align-items: stretch;
+      }
+      .hero-compass-card { min-height: 410px; }
+    }
+
+    .main-grid { display: flex; flex-direction: column; gap: 8px; }
+
+    .golf-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .calc-card {
+      border-color: var(--border-strong);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 0;
+    }
+
+    .header-left { min-width: 0; flex: 1; }
+
+    .title-row { display: flex; align-items: center; gap: 6px; }
+
+    .title-row h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: var(--cyan);
+      border-radius: 10px;
+      width: 30px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .spinning svg { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--text-sub);
+      min-width: 0;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+    .status-dot.gps { background: var(--emerald); }
+    .status-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .gps-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--amber-light);
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 5px;
+      padding: 1px 5px;
+      flex-shrink: 0;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+
+    .pill-btn {
+      height: 34px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #1e293b;
+      color: var(--text-sub);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn.accent {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--emerald-light);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .pill-btn .dot { width: 6px; height: 6px; border-radius: 999px; background: #64748b; }
+    .pill-btn .dot.on { background: var(--emerald); }
+
+    .course-strip-wrap {
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-bottom: 1px;
+    }
+    .course-strip-wrap::-webkit-scrollbar { display: none; }
+    .course-strip { display: flex; gap: 6px; width: max-content; }
+
+    .course-chip {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .course-chip:active { transform: scale(0.95); }
+    .course-chip.active {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+
+    .hero-compass-card {
+      padding: 10px 10px 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .compass-meta {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 2px;
+    }
+    .shot-label { color: var(--amber-light); display: inline-flex; align-items: center; gap: 6px; }
+    .shot-label .amber-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--amber); }
+    .shot-deg { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .wind-rel-badge {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--cyan-light);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .compass-stage {
+      position: relative;
+      width: min(76vw, 272px);
+      height: min(76vw, 272px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+    }
+    .compass-svg { width: 100%; height: 100%; user-select: none; }
+    .smooth-rotate { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: 160px 160px; }
+    .wind-glow { filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.65)); }
+
+    .center-readout-btn {
+      position: absolute;
+      width: 114px;
+      height: 114px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .center-readout-btn:active { transform: scale(0.94); }
+
+    .wind-dir-text { font-size: 12px; font-weight: 800; color: var(--cyan); }
+    .wind-speed-val {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+    .wind-unit-label { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+
+    .slider-row { width: 100%; display: flex; align-items: center; gap: 8px; padding: 0 2px; }
+    .slider-label { font-size: 12px; font-weight: 700; color: var(--text-muted); flex-shrink: 0; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      margin: 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--amber);
+      border: 2.5px solid var(--bg-mid);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+    input[type="range"].dist-slider::-webkit-slider-thumb { background: var(--emerald); }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 7px;
+      padding: 3px 6px;
+      flex-shrink: 0;
+    }
+    .legend-dot { width: 7px; height: 7px; border-radius: 999px; }
+    .legend-dot.in { background: var(--cyan); }
+    .legend-dot.out { background: var(--emerald); }
+
+    .club-banner {
+      width: 100%;
+      padding: 7px 12px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--emerald-light);
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dist-compare { display: flex; align-items: baseline; justify-content: space-evenly; gap: 8px; padding: 2px 0; }
+    .dist-group { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+    .dist-tag { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+    .dist-tag.adj { color: var(--emerald); }
+    .dist-num { font-size: 28px; font-weight: 900; color: #e2e8f0; font-variant-numeric: tabular-nums; line-height: 1; }
+    .dist-num.adj { font-size: 36px; color: var(--emerald-light); }
+    .dist-unit { font-size: 13px; font-weight: 700; color: var(--text-dim); }
+    .dist-unit.adj { color: var(--emerald); }
+    .dist-arrow { font-size: 20px; font-weight: 900; color: #475569; }
+
+    .vector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .vector-box {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .vector-label { font-size: 11px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+    .vector-val { font-size: 13px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .vector-val.head { color: var(--rose-light); }
+    .vector-val.tail { color: var(--emerald-light); }
+    .vector-val.cross { color: var(--cyan-light); }
+
+    .dist-notes { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; padding: 2px 2px 0; }
+    .dist-diff { color: var(--text-sub); }
+    .drift-note { color: var(--amber-light); }
+
+    .side-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .metric-card { padding: 9px 4px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+    .metric-label { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+    .metric-val { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .metric-sub { font-size: 9px; font-weight: 600; color: var(--text-dim); }
+    .c-cyan { color: var(--cyan-light); }
+    .c-rose { color: var(--rose-light); }
+    .c-sky { color: var(--sky-light); }
+    .c-emerald { color: var(--emerald-light); }
+
+    .hourly-card { padding: 11px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .hourly-head { display: flex; align-items: center; justify-content: space-between; }
+    .hourly-head h2 { margin: 0; font-size: 13px; font-weight: 900; }
+    .hourly-head span { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+    .hourly-strip { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; padding-bottom: 2px; min-width: 0; }
+    .hourly-strip::-webkit-scrollbar { display: none; }
+
+    .hourly-item {
+      flex: 0 0 64px;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 12px;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .hourly-hour { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .hourly-arrow-wrap { width: 26px; height: 26px; border-radius: 999px; background: #1e293b; display: flex; align-items: center; justify-content: center; }
+    .hourly-speed { font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .hourly-unit { font-size: 9px; color: var(--text-dim); font-weight: 600; margin-top: -2px; }
+    .hourly-rain { font-size: 10px; font-weight: 700; color: var(--text-muted); }
+    .hourly-rain.wet { color: var(--sky-light); }
+
+    .notice-bar {
+      display: none;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: var(--amber-light);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .notice-bar.show { display: block; }
+
+    .footer { text-align: center; font-size: 11px; color: var(--text-dim); line-height: 1.5; padding: 2px 0 6px; }
+    .footer p { margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div class="header-left">
+        <div class="title-row">
+          <h1>골프 풍향·풍속</h1>
+          <button id="refreshBtn" type="button" class="icon-btn" aria-label="날씨 새로고침">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+        <div class="status-row">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="locationText" class="status-text">K2(대구) 불러오는 중…</span>
+          <span id="gpsNoticeBadge" class="gps-badge" style="display:none;">대체</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="gpsBtn" type="button" class="pill-btn accent">GPS</button>
+        <button id="deviceCompassBtn" type="button" class="pill-btn">
+          <span id="compassDot" class="dot"></span>
+          <span id="compassBtnLabel">나침반</span>
+        </button>
+        <button id="wakeLockBtn" type="button" class="pill-btn">
+          <span id="wakeLockLabel">유지</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="course-strip-wrap">
+      <div id="courseStrip" class="course-strip"></div>
+    </div>
+
+    <div id="noticeBar" class="notice-bar"></div>
+
+    <div class="main-grid">
+      <section class="golf-card hero-compass-card">
+        <div class="compass-meta">
+          <span class="shot-label">
+            <span class="amber-dot"></span>
+            샷 방향 <span id="targetDegLabel" class="shot-deg">0° (북)</span>
+          </span>
+          <span id="windRelBadge" class="wind-rel-badge">바람 분석 중</span>
+        </div>
+
+        <div class="compass-stage">
+          <svg id="compassSvg" viewBox="0 0 320 320" class="compass-svg" aria-label="풍향 나침반">
+            <defs>
+              <linearGradient id="windFlowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.95" />
+                <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0.98" />
+              </linearGradient>
+            </defs>
+
+            <g id="compassDialGroup" class="smooth-rotate">
+              <circle cx="160" cy="160" r="142" fill="#0d1422" stroke="rgba(148,163,184,0.34)" stroke-width="2" />
+              <circle cx="160" cy="160" r="120" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="1" stroke-dasharray="3 4" />
+              <g id="ticksGroup"></g>
+
+              <text x="160" y="38" text-anchor="middle" fill="#f43f5e" font-size="16" font-weight="900">N</text>
+              <text x="160" y="52" text-anchor="middle" fill="#f43f5e" font-size="10" font-weight="700">북</text>
+              <text x="283" y="165" text-anchor="middle" fill="#f1f5f9" font-size="15" font-weight="800">E</text>
+              <text x="267" y="164" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">동</text>
+              <text x="160" y="290" text-anchor="middle" fill="#f1f5f9" font-size="15" font-weight="800">S</text>
+              <text x="160" y="275" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">남</text>
+              <text x="37" y="165" text-anchor="middle" fill="#f1f5f9" font-size="15" font-weight="800">W</text>
+              <text x="53" y="164" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="700">서</text>
+
+              <g id="windArrowGroup" class="smooth-rotate wind-glow">
+                <line x1="160" y1="28" x2="160" y2="278" stroke="url(#windFlowGrad)" stroke-width="5.5" stroke-linecap="round" stroke-opacity="0.78" />
+                <circle cx="160" cy="24" r="8" fill="#22d3ee" stroke="#0b101b" stroke-width="2" />
+                <circle cx="160" cy="24" r="3" fill="#ffffff" />
+                <polygon points="160,302 146,272 160,280 174,272" fill="#10b981" stroke="#0b101b" stroke-width="1.2" />
+              </g>
+            </g>
+
+            <g pointer-events="none">
+              <line x1="160" y1="4" x2="160" y2="76" stroke="#f59e0b" stroke-width="3" stroke-dasharray="4 3" />
+              <polygon points="160,2 151,15 169,15" fill="#f59e0b" />
+              <rect x="172" y="10" width="38" height="17" rx="6" fill="#0b101b" stroke="#f59e0b" stroke-width="1.2" />
+              <text x="191" y="22" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="900">타겟</text>
+            </g>
+
+            <circle cx="160" cy="160" r="68" fill="rgba(11,16,27,0.88)" stroke="rgba(34,211,238,0.55)" stroke-width="2.5" />
+          </svg>
+
+          <button id="unitToggleCenterBtn" type="button" class="center-readout-btn" aria-label="풍속 단위 전환">
+            <span id="windDirText" class="wind-dir-text">--</span>
+            <span id="windSpeedVal" class="wind-speed-val">--</span>
+            <span id="windUnitLabel" class="wind-unit-label">m/s ↻</span>
+          </button>
+        </div>
+
+        <div class="slider-row">
+          <span class="slider-label">방향</span>
+          <input id="headingSlider" type="range" min="0" max="359" value="0">
+          <span class="legend-pill">
+            <span class="legend-dot in"></span>옴
+            <span style="color:#475569;">/</span>
+            <span class="legend-dot out"></span>감
+          </span>
+        </div>
+      </section>
+
+      <div class="side-col">
+        <section class="golf-card calc-card">
+          <div id="clubTipBadge" class="club-banner">정타 유지</div>
+
+          <div class="dist-compare">
+            <div class="dist-group">
+              <span class="dist-tag">목표</span>
+              <span id="actualDistVal" class="dist-num">150</span>
+              <span class="dist-unit">m</span>
+            </div>
+            <span class="dist-arrow">→</span>
+            <div class="dist-group">
+              <span class="dist-tag adj">보정</span>
+              <span id="playsLikeVal" class="dist-num adj">--</span>
+              <span class="dist-unit adj">m</span>
+            </div>
+          </div>
+
+          <div class="vector-grid">
+            <div class="vector-box">
+              <span id="hwLabel" class="vector-label">앞/뒷바람</span>
+              <span id="hwVal" class="vector-val">-- m/s</span>
+            </div>
+            <div class="vector-box">
+              <span id="cwLabel" class="vector-label">옆바람</span>
+              <span id="cwVal" class="vector-val">-- m/s</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="slider-row" style="padding:0;">
+              <span class="slider-label" style="width:34px;font-size:11px;">50m</span>
+              <input id="distSlider" type="range" min="50" max="250" value="150" class="dist-slider">
+              <span class="slider-label" style="width:38px;text-align:right;font-size:11px;">250m</span>
+            </div>
+            <div class="dist-notes">
+              <span id="distDiffText" class="dist-diff">거리 변화 없음</span>
+              <span id="driftNote" class="drift-note">옆바람 밀림 없음</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="metrics-grid">
+          <div class="golf-card metric-card">
+            <span class="metric-label">돌풍</span>
+            <span id="gustVal" class="metric-val c-cyan">--</span>
+            <span id="gustUnitLabel" class="metric-sub">m/s</span>
+          </div>
+          <div class="golf-card metric-card">
+            <span class="metric-label">기온</span>
+            <span id="tempVal" class="metric-val">--°</span>
+            <span class="metric-sub">현재</span>
+          </div>
+          <div class="golf-card metric-card">
+            <span class="metric-label">체감</span>
+            <span id="apparentTempVal" class="metric-val c-rose">--°</span>
+            <span class="metric-sub">체감</span>
+          </div>
+          <div class="golf-card metric-card">
+            <span class="metric-label">습도</span>
+            <span id="humidityVal" class="metric-val c-sky">--%</span>
+            <span class="metric-sub">상대</span>
+          </div>
+          <div class="golf-card metric-card">
+            <span class="metric-label">강수</span>
+            <span id="rainProbVal" class="metric-val c-emerald">--%</span>
+            <span class="metric-sub">확률</span>
+          </div>
+        </section>
+
+        <section class="golf-card hourly-card">
+          <div class="hourly-head">
+            <h2>향후 6시간 바람 예보</h2>
+            <span>풍향 · 풍속 · 강수확률</span>
+          </div>
+          <div id="hourlyStrip" class="hourly-strip">
+            <div style="font-size:12px;color:#94a3b8;padding:12px 0;width:100%;text-align:center;">예보를 불러오는 중…</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <p id="lastUpdated">마지막 업데이트: --:--:--</p>
+      <p>기상 데이터: Open-Meteo · 보정 거리는 참고치예요.</p>
+    </footer>
+  </div>
+
+  <script>
+    const COURSES = [
+      { id: "k2", name: "K2(대구)", lat: 35.894, lon: 128.659 },
+      { id: "muyeol", name: "무열대", lat: 35.858, lon: 128.631 },
+      { id: "namseong", name: "남성대", lat: 36.175, lon: 127.777 },
+      { id: "hwangsan", name: "황산대", lat: 36.187, lon: 127.099 },
+      { id: "changgong", name: "창공대", lat: 36.187, lon: 127.099 },
+      { id: "sangmu", name: "상무대", lat: 35.302, lon: 126.785 },
+      { id: "gongsa", name: "공사(성무)", lat: 36.583, lon: 127.530 }
+    ];
+
+    const WIND_DIRS_KO = ['북풍','북북동풍','북동풍','동북동풍','동풍','동남동풍','남동풍','남남동풍','남풍','남남서풍','남서풍','서남서풍','서풍','서북서풍','북서풍','북북서풍'];
+    const CARDINAL_SHORT = ['북','북북동','북동','동북동','동','동남동','남동','남남동','남','남남서','남서','서남서','서','서북서','북서','북북서'];
+
+    function readSaved(k, fb) { try { const v = localStorage.getItem(k); return v !== null ? v : fb; } catch { return fb; } }
+    function saveKey(k, v) { try { localStorage.setItem(k, String(v)); } catch {} }
+
+    const initCourse = COURSES.find(c => c.id === readSaved("course_id", "k2")) || COURSES[0];
+
+    const state = {
+      courseId: initCourse.id,
+      lat: initCourse.lat,
+      lon: initCourse.lon,
+      locationName: initCourse.name,
+      isGps: false,
+      windSpeedMs: 0,
+      windGustMs: 0,
+      windDirDeg: 0,
+      tempC: 0,
+      apparentTempC: 0,
+      humidity: 0,
+      rainProb: 0,
+      hourly: [],
+      unit: readSaved("unit", "ms"),
+      targetHeading: Number(readSaved("target_heading", "0")) || 0,
+      targetDistance: Number(readSaved("target_distance", "150")) || 150,
+      isDeviceCompassActive: false,
+      compassEventReceived: false,
+      compassTimer: null,
+      wakeLock: null
+    };
+
+    const degToDir = (deg, list = WIND_DIRS_KO) => list[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
+    const convertSpeed = (ms, unit) => unit === 'kmh' ? (ms * 3.6).toFixed(1) : unit === 'mph' ? (ms * 2.23694).toFixed(1) : ms.toFixed(1);
+    const getUnitLabel = (unit) => unit === 'kmh' ? 'km/h' : unit === 'mph' ? 'mph' : 'm/s';
+
+    function showNotice(msg) {
+      const bar = document.getElementById("noticeBar");
+      bar.textContent = msg || "";
+      bar.classList.toggle("show", Boolean(msg));
+    }
+
+    function renderCompassTicks() {
+      const g = document.getElementById("ticksGroup");
+      g.innerHTML = "";
+      const cx = 160, cy = 160;
+      for (let i = 0; i < 72; i++) {
+        const angle = i * 5;
+        const isMajor = angle % 90 === 0;
+        const isMid = angle % 45 === 0 && !isMajor;
+        const isSub = angle % 15 === 0 && !isMajor && !isMid;
+        const rOuter = 138;
+        const rInner = isMajor ? 122 : (isMid ? 126 : (isSub ? 129 : 133));
+        const rad = (angle - 90) * Math.PI / 180;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", cx + rOuter * Math.cos(rad));
+        line.setAttribute("y1", cy + rOuter * Math.sin(rad));
+        line.setAttribute("x2", cx + rInner * Math.cos(rad));
+        line.setAttribute("y2", cy + rInner * Math.sin(rad));
+        line.setAttribute("stroke", isMajor ? "#f8fafc" : (isMid ? "#94a3b8" : "rgba(148,163,184,0.34)"));
+        line.setAttribute("stroke-width", isMajor ? 2.4 : (isMid ? 1.8 : 1));
+        g.appendChild(line);
+      }
+    }
+
+    function renderCourseChips() {
+      const strip = document.getElementById("courseStrip");
+      strip.innerHTML = COURSES.map(c => `
+        <button type="button" class="course-chip ${(!state.isGps && state.courseId === c.id) ? 'active' : ''}" data-course="${c.id}">
+          ${c.name}
+        </button>
+      `).join("");
+      strip.querySelectorAll(".course-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const c = COURSES.find(x => x.id === btn.getAttribute("data-course"));
+          if (!c) return;
+          state.courseId = c.id;
+          state.lat = c.lat;
+          state.lon = c.lon;
+          state.locationName = c.name;
+          state.isGps = false;
+          saveKey("course_id", c.id);
+          renderCourseChips();
+          fetchWeather(c.lat, c.lon);
+        });
+      });
+    }
+
+    function updateGolfCalc() {
+      const diffRad = ((state.windDirDeg - state.targetHeading) * Math.PI) / 180;
+      const headwindMs = state.windSpeedMs * Math.cos(diffRad);
+      const crosswindMs = state.windSpeedMs * Math.sin(diffRad);
+
+      const hwLabel = document.getElementById("hwLabel");
+      const hwVal = document.getElementById("hwVal");
+      if (Math.abs(headwindMs) < 0.2) {
+        hwLabel.textContent = "앞/뒷바람"; hwVal.textContent = "0.0 m/s"; hwVal.className = "vector-val";
+      } else if (headwindMs > 0) {
+        hwLabel.textContent = "앞바람"; hwVal.textContent = `${headwindMs.toFixed(1)} m/s`; hwVal.className = "vector-val head";
+      } else {
+        hwLabel.textContent = "뒷바람"; hwVal.textContent = `${Math.abs(headwindMs).toFixed(1)} m/s`; hwVal.className = "vector-val tail";
+      }
+
+      const cwLabel = document.getElementById("cwLabel");
+      const cwVal = document.getElementById("cwVal");
+      if (Math.abs(crosswindMs) < 0.2) {
+        cwLabel.textContent = "옆바람"; cwVal.textContent = "0.0 m/s"; cwVal.className = "vector-val";
+      } else {
+        cwLabel.textContent = crosswindMs > 0 ? "우→좌 바람" : "좌→우 바람";
+        cwVal.textContent = `${Math.abs(crosswindMs).toFixed(1)} m/s`;
+        cwVal.className = "vector-val cross";
+      }
+
+      const d = state.targetDistance;
+      const pct = headwindMs > 0 ? headwindMs * 0.015 : headwindMs * 0.009;
+      const playsLike = Math.max(20, Math.round(d * (1 + pct)));
+      const diffM = playsLike - d;
+
+      document.getElementById("actualDistVal").textContent = d;
+      document.getElementById("playsLikeVal").textContent = playsLike;
+      document.getElementById("distSlider").value = d;
+      document.getElementById("distDiffText").textContent =
+        diffM === 0 ? "거리 변화 없음" : (diffM > 0 ? `+${diffM}m 길게 공략` : `${diffM}m 짧게 공략`);
+
+      const driftM = Math.round((Math.abs(crosswindMs) * 1.2) * (d / 100));
+      const driftNote = document.getElementById("driftNote");
+      let aimTip = "";
+      if (driftM >= 1) {
+        aimTip = crosswindMs > 0 ? `우측 ${driftM}m` : `좌측 ${driftM}m`;
+        driftNote.textContent = `${aimTip} 겨냥`;
+      } else {
+        driftNote.textContent = "옆바람 밀림 없음";
+      }
+
+      let clubTip = "정타 유지";
+      if (diffM >= 18) clubTip = "2클럽 길게";
+      else if (diffM >= 8) clubTip = "1클럽 길게";
+      else if (diffM >= 4) clubTip = "반클럽 길게";
+      else if (diffM <= -10) clubTip = "1클럽 짧게";
+      else if (diffM <= -4) clubTip = "반클럽 짧게";
+      document.getElementById("clubTipBadge").textContent = aimTip ? `${clubTip} · ${aimTip}` : clubTip;
+
+      const relBadge = document.getElementById("windRelBadge");
+      if (state.windSpeedMs < 0.8) relBadge.textContent = "바람 거의 없음";
+      else if (Math.abs(headwindMs) >= Math.abs(crosswindMs)) relBadge.textContent = headwindMs > 0 ? "앞바람" : "뒷바람";
+      else relBadge.textContent = crosswindMs > 0 ? "우측 옆바람" : "좌측 옆바람";
+    }
+
+    function renderHourlyForecast() {
+      const container = document.getElementById("hourlyStrip");
+      if (!state.hourly.length) return;
+      const unitLabel = getUnitLabel(state.unit);
+      container.innerHTML = state.hourly.map(item => `
+        <div class="hourly-item">
+          <span class="hourly-hour">${item.hour}시</span>
+          <div class="hourly-arrow-wrap">
+            <svg width="14" height="14" style="color:#22d3ee;transform:rotate(${item.dir + 180}deg);" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 2L5 20l7-4 7 4L12 2z"/>
+            </svg>
+          </div>
+          <span class="hourly-speed">${convertSpeed(item.speed, state.unit)}</span>
+          <span class="hourly-unit">${unitLabel}</span>
+          <span class="hourly-rain ${item.rain >= 30 ? 'wet' : ''}">${item.rain}%</span>
+        </div>
+      `).join("");
+    }
+
+    function updateUI() {
+      const unitLabel = getUnitLabel(state.unit);
+      document.getElementById("windSpeedVal").textContent = convertSpeed(state.windSpeedMs, state.unit);
+      document.getElementById("windUnitLabel").textContent = `${unitLabel} ↻`;
+      document.getElementById("gustVal").textContent = convertSpeed(state.windGustMs, state.unit);
+      document.getElementById("gustUnitLabel").textContent = unitLabel;
+      document.getElementById("windDirText").textContent = degToDir(state.windDirDeg);
+      document.getElementById("tempVal").textContent = `${Math.round(state.tempC)}°`;
+      document.getElementById("apparentTempVal").textContent = `${Math.round(state.apparentTempC)}°`;
+      document.getElementById("humidityVal").textContent = `${Math.round(state.humidity)}%`;
+      document.getElementById("rainProbVal").textContent = `${Math.round(state.rainProb)}%`;
+
+      document.getElementById("compassDialGroup").style.transform = `rotate(${-state.targetHeading}deg)`;
+      document.getElementById("windArrowGroup").style.transform = `rotate(${state.windDirDeg}deg)`;
+      document.getElementById("targetDegLabel").textContent = `${Math.round(state.targetHeading)}° (${degToDir(state.targetHeading, CARDINAL_SHORT)})`;
+      document.getElementById("headingSlider").value = Math.round(state.targetHeading);
+
+      document.getElementById("locationText").textContent = state.isGps
+        ? `현재 GPS (${state.lat.toFixed(3)}, ${state.lon.toFixed(3)})`
+        : `${state.locationName} (${state.lat.toFixed(2)}, ${state.lon.toFixed(2)})`;
+      document.getElementById("statusDot").className = state.isGps ? "status-dot gps" : "status-dot";
+      document.getElementById("gpsNoticeBadge").style.display = state.isGps ? "none" : "inline-block";
+
+      updateGolfCalc();
+      renderHourlyForecast();
+    }
+
+    async function fetchWeather(lat, lon) {
+      const btn = document.getElementById("refreshBtn");
+      btn.classList.add("spinning");
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation_probability&hourly=wind_speed_10m,wind_direction_10m,precipitation_probability&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=2`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("API 오류");
+        const data = await res.json();
+        const curr = data.current;
+
+        state.windSpeedMs = curr.wind_speed_10m ?? 0;
+        state.windGustMs = curr.wind_gusts_10m ?? 0;
+        state.windDirDeg = curr.wind_direction_10m ?? 0;
+        state.tempC = curr.temperature_2m ?? 0;
+        state.apparentTempC = curr.apparent_temperature ?? state.tempC;
+        state.humidity = curr.relative_humidity_2m ?? 0;
+        state.rainProb = curr.precipitation_probability ?? 0;
+
+        const hTimes = data.hourly.time;
+        const nowPrefix = curr.time.slice(0, 13);
+        let idx = hTimes.findIndex(t => t.startsWith(nowPrefix));
+        if (idx < 0) idx = 0;
+        state.hourly = [];
+        for (let i = idx + 1; i <= idx + 6 && i < hTimes.length; i++) {
+          state.hourly.push({
+            hour: hTimes[i].slice(11, 13),
+            speed: data.hourly.wind_speed_10m[i] ?? 0,
+            dir: data.hourly.wind_direction_10m[i] ?? 0,
+            rain: data.hourly.precipitation_probability[i] ?? 0
+          });
+        }
+        document.getElementById("lastUpdated").textContent = `마지막 업데이트: ${new Date().toLocaleTimeString("ko-KR", { hour12: false })}`;
+        updateUI();
+      } catch (e) {
+        showNotice("기상 정보를 불러오지 못했어요. 네트워크를 확인한 뒤 새로고침해 주세요.");
+      } finally {
+        btn.classList.remove("spinning");
+      }
+    }
+
+    function requestGPS(silentOnError = false) {
+      if (!("geolocation" in navigator)) {
+        if (!silentOnError) showNotice("이 브라우저에서 GPS 위치를 지원하지 않아요.");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          state.lat = pos.coords.latitude;
+          state.lon = pos.coords.longitude;
+          state.isGps = true;
+          showNotice("");
+          renderCourseChips();
+          fetchWeather(state.lat, state.lon);
+        },
+        () => {
+          if (!silentOnError) {
+            showNotice("브라우저 위치 권한을 허용해 주세요. (파일 직접 열기에서는 일부 브라우저가 GPS를 막을 수 있어요.)");
+          }
+        },
+        { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+      );
+    }
+
+    function handleOrientation(event) {
+      let heading = null;
+      if (typeof event.webkitCompassHeading === "number" && !Number.isNaN(event.webkitCompassHeading)) {
+        heading = event.webkitCompassHeading;
+      } else if (typeof event.alpha === "number" && !Number.isNaN(event.alpha)) {
+        heading = (360 - event.alpha) % 360;
+      }
+      if (heading !== null) {
+        state.compassEventReceived = true;
+        if (state.compassTimer) { clearTimeout(state.compassTimer); state.compassTimer = null; }
+        state.targetHeading = ((heading % 360) + 360) % 360;
+        setCompassUI(true, "켜짐");
+        updateUI();
+      }
+    }
+
+    function stopDeviceCompass(label = "나침반") {
+      if (state.compassTimer) { clearTimeout(state.compassTimer); state.compassTimer = null; }
+      window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
+      window.removeEventListener("deviceorientation", handleOrientation, true);
+      state.isDeviceCompassActive = false;
+      state.compassEventReceived = false;
+      setCompassUI(false, label);
+    }
+
+    function setCompassUI(active, text) {
+      document.getElementById("compassDot").className = active ? "dot on" : "dot";
+      document.getElementById("compassBtnLabel").textContent = text;
+    }
+
+    async function enableDeviceCompass(fromTap = true) {
+      if (typeof DeviceOrientationEvent === "undefined") {
+        setCompassUI(false, "수동");
+        return;
+      }
+      if (typeof DeviceOrientationEvent.requestPermission === "function") {
+        if (!fromTap) { setCompassUI(false, "터치"); return; }
+        try {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== "granted") { setCompassUI(false, "수동"); return; }
+        } catch {
+          setCompassUI(false, "수동");
+          return;
+        }
+      }
+      state.compassEventReceived = false;
+      window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
+      window.removeEventListener("deviceorientation", handleOrientation, true);
+      if ("ondeviceorientationabsolute" in window) {
+        window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+      }
+      window.addEventListener("deviceorientation", handleOrientation, true);
+      state.isDeviceCompassActive = true;
+      setCompassUI(true, "대기");
+
+      if (state.compassTimer) clearTimeout(state.compassTimer);
+      state.compassTimer = setTimeout(() => {
+        if (!state.compassEventReceived && fromTap) {
+          stopDeviceCompass("수동");
+          showNotice("나침반 센서 신호가 없어요. HTTPS 주소로 열거나 방향 슬라이더로 맞춰 주세요.");
+        }
+      }, 1800);
+    }
+
+    async function toggleWakeLock() {
+      const label = document.getElementById("wakeLockLabel");
+      if (state.wakeLock) {
+        await state.wakeLock.release();
+        state.wakeLock = null;
+        label.textContent = "유지";
+        return;
+      }
+      if (!("wakeLock" in navigator)) { label.textContent = "미지원"; return; }
+      try {
+        state.wakeLock = await navigator.wakeLock.request("screen");
+        label.textContent = "켜짐";
+        state.wakeLock.addEventListener("release", () => { state.wakeLock = null; label.textContent = "유지"; });
+      } catch {
+        label.textContent = "유지";
+      }
+    }
+
+    window.addEventListener("load", () => {
+      renderCompassTicks();
+      renderCourseChips();
+      fetchWeather(state.lat, state.lon);
+      requestGPS(true);
+      enableDeviceCompass(false);
+
+      document.getElementById("refreshBtn").addEventListener("click", () => fetchWeather(state.lat, state.lon));
+      document.getElementById("gpsBtn").addEventListener("click", () => requestGPS(false));
+      document.getElementById("unitToggleCenterBtn").addEventListener("click", () => {
+        const order = ["ms", "kmh", "mph"];
+        state.unit = order[(order.indexOf(state.unit) + 1) % order.length];
+        saveKey("unit", state.unit);
+        updateUI();
+      });
+      document.getElementById("deviceCompassBtn").addEventListener("click", () => {
+        if (state.isDeviceCompassActive) stopDeviceCompass("수동");
+        else enableDeviceCompass(true);
+      });
+      document.getElementById("wakeLockBtn").addEventListener("click", toggleWakeLock);
+      document.getElementById("headingSlider").addEventListener("input", (e) => {
+        if (state.isDeviceCompassActive) stopDeviceCompass("수동");
+        state.targetHeading = Number(e.target.value);
+        saveKey("target_heading", state.targetHeading);
+        updateUI();
+      });
+      document.getElementById("distSlider").addEventListener("input", (e) => {
+        state.targetDistance = Number(e.target.value);
+        saveKey("target_distance", state.targetDistance);
+        updateUI();
+      });
+    });
+  </script>
+</body>
+</html>
