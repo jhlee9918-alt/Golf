@@ -839,6 +839,13 @@
       </button>
     </div>
 
+    <!-- 상단 클럽 선택 바 (좌/우 라이각용 — 풍향·풍속 탭과 동일한 위치) -->
+    <div id="clubTopBar" style="display: none; min-width: 0; overflow: hidden;">
+      <div class="club-grid" id="clubGrid" style="padding-bottom: 2px;">
+        <!-- JS로 클럽 칩 렌더링 -->
+      </div>
+    </div>
+
     <!-- 실시간 경사각 & 수평계 카드 -->
     <section class="card level-card">
       <div class="angle-readout">
@@ -924,19 +931,14 @@
       </div>
     </section>
 
-    <!-- 클럽 선택 & 목표 거리 (좌/우 라이각용) -->
-    <section class="card" id="clubCard" style="display: none;">
-      <div class="section-title">
-        <span>사용 클럽 선택</span>
+    <!-- 목표 거리 조절 (좌/우 라이각용) -->
+    <section class="card" id="clubCard" style="display: none; padding: 10px 12px;">
+      <div class="section-title" style="margin-bottom: 6px;">
+        <span>목표 핀 거리 조절</span>
         <span id="selectedClubInfo" style="color: var(--emerald-bright);">7I · 142m 기준</span>
       </div>
-      <div class="club-grid" id="clubGrid">
-        <!-- JS로 클럽 칩 렌더링 -->
-      </div>
-
-      <div class="dist-row">
+      <div class="dist-row" style="margin-top: 0;">
         <div style="flex: 1;">
-          <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-sub); margin-bottom: 6px;">목표 핀 거리 조절</div>
           <input type="range" id="distSlider" min="30" max="260" step="1" value="142">
         </div>
         <div class="dist-input-wrap">
@@ -1051,6 +1053,7 @@
       modePutter: document.getElementById('modePutter'),
       modeLie: document.getElementById('modeLie'),
       putterCard: document.getElementById('putterCard'),
+      clubTopBar: document.getElementById('clubTopBar'),
       clubCard: document.getElementById('clubCard'),
       speedGrid: document.getElementById('speedGrid'),
       selectedSpeedInfo: document.getElementById('selectedSpeedInfo'),
@@ -1151,6 +1154,7 @@
       el.modeLie.setAttribute('aria-selected', !isPutter ? 'true' : 'false');
 
       el.putterCard.style.display = isPutter ? '' : 'none';
+      el.clubTopBar.style.display = isPutter ? 'none' : '';
       el.clubCard.style.display = isPutter ? 'none' : '';
 
       el.dirTop.classList.toggle('active-axis', isPutter);
