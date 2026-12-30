@@ -933,9 +933,9 @@
     <section class="card" id="putterCard">
       <div class="section-title" style="margin-bottom: 7px;">
         <span>그린 스피드 선택</span>
-        <span id="selectedSpeedInfo" style="color: var(--emerald-bright);">보통 · 2.8m</span>
+        <span id="selectedSpeedInfo" style="color: var(--emerald-bright);">보통 · 2.4m</span>
       </div>
-      <div id="speedGrid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
+      <div id="speedGrid" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;">
         <!-- JS로 그린 스피드 칩 렌더링 -->
       </div>
     </section>
@@ -1030,12 +1030,11 @@
 
     // 상태 관리
     const GREEN_SPEEDS = [
-      { id: 2.4, label: '느림', sub: '2.4m' },
-      { id: 2.6, label: '약간 느림', sub: '2.6m' },
-      { id: 2.8, label: '보통', sub: '2.8m' },
-      { id: 3.0, label: '약간 빠름', sub: '3.0m' },
-      { id: 3.2, label: '빠름', sub: '3.2m' },
-      { id: 3.5, label: '매우 빠름', sub: '3.5m' }
+      { id: 2.2, label: '약간느림', sub: '2.2m' },
+      { id: 2.4, label: '보통', sub: '2.4m' },
+      { id: 2.6, label: '보통+', sub: '2.6m' },
+      { id: 2.8, label: '약간빠름', sub: '2.8m' },
+      { id: 3.0, label: '빠름', sub: '3.0m' }
     ];
 
     const state = {
@@ -1051,7 +1050,7 @@
       currentAngle: 0, // -20 ~ +20 도 (선택된 모드 보정값)
       selectedClubId: '7I',
       targetDist: 142,
-      greenSpeed: 2.8,
+      greenSpeed: 2.4,
       puttDist: 5
     };
 
@@ -1140,7 +1139,10 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'club-chip' + (sp.id === state.greenSpeed ? ' active' : '');
-        btn.innerHTML = `${sp.label}<span>${sp.sub}</span>`;
+        btn.style.minWidth = '0';
+        btn.style.padding = '7px 2px';
+        btn.style.fontSize = '0.7rem';
+        btn.innerHTML = `<span style="white-space:nowrap;">${sp.label}</span><span class="c-dist">${sp.sub}</span>`;
         btn.addEventListener('click', () => {
           state.greenSpeed = sp.id;
           el.selectedSpeedInfo.textContent = `${sp.label} · ${sp.sub}`;
@@ -1322,7 +1324,7 @@
 
       if (state.mode === 'putter') {
         const pd = state.puttDist;
-        const speedFactor = state.greenSpeed / 2.8;
+        const speedFactor = state.greenSpeed / 2.5;
         const elevPct = Math.tan(state.elevAngle * Math.PI / 180) * 100;
         const sidePct = Math.tan(state.lieAngle * Math.PI / 180) * 100;
 
