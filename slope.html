@@ -42,11 +42,11 @@
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
       background-color: var(--bg-dark);
       color: var(--text-main);
-      line-height: 1.45;
+      line-height: 1.4;
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 96px);
+      padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 84px);
     }
 
     .app-container {
@@ -55,13 +55,14 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 8px;
     }
 
     .card {
       width: 100%;
       min-width: 0;
       overflow: hidden;
+      padding: 10px 12px;
     }
 
     /* 헤더 */
@@ -202,11 +203,11 @@
       display: flex;
       align-items: baseline;
       justify-content: center;
-      gap: 14px;
+      gap: 10px;
     }
 
     .angle-main {
-      font-size: 3.4rem;
+      font-size: 2.3rem;
       font-weight: 900;
       letter-spacing: -0.04em;
       font-variant-numeric: tabular-nums;
@@ -219,7 +220,7 @@
     }
 
     .angle-unit {
-      font-size: 1.5rem;
+      font-size: 1.15rem;
       font-weight: 700;
       color: var(--emerald-bright);
       margin-left: 2px;
@@ -233,16 +234,16 @@
     }
 
     .slope-percent {
-      font-size: 1.05rem;
+      font-size: 0.9rem;
       font-weight: 800;
       color: var(--sky);
       font-variant-numeric: tabular-nums;
     }
 
     .slope-label {
-      font-size: 0.78rem;
+      font-size: 0.7rem;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 1px 7px;
       border-radius: 6px;
       background: var(--emerald-dim);
       color: var(--emerald-bright);
@@ -446,13 +447,17 @@
     }
 
     .btn-primary {
-      grid-column: span 2;
+      grid-column: span 1;
       background: linear-gradient(135deg, #10b981 0%, #059669 100%);
       border: none;
       color: #022c22;
       font-weight: 800;
-      font-size: 0.92rem;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+      font-size: 0.78rem;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-hold {
+      display: none !important;
     }
 
     .btn-hold.active {
@@ -651,7 +656,7 @@
     }
 
     .metric-value {
-      font-size: 1.55rem;
+      font-size: 1.38rem;
       font-weight: 900;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
@@ -849,6 +854,18 @@
       </div>
     </div>
 
+    <!-- 상단 퍼팅 거리 조절 바 (퍼터용 — 풍향·풍속 클럽 바 위치와 동일) -->
+    <div id="puttTopBar" class="dist-row" style="margin-top: 0; padding: 6px 10px; gap: 10px; border-radius: 12px;">
+      <div style="flex: 1; min-width: 0;">
+        <div style="font-size: 11px; font-weight: 700; color: var(--text-sub); margin-bottom: 3px;">퍼팅 거리 (1~25m)</div>
+        <input type="range" id="puttDistSlider" min="1" max="25" step="0.5" value="5">
+      </div>
+      <div class="dist-input-wrap">
+        <input type="number" id="puttDistInput" class="dist-input" style="width: 54px; font-size: 1.15rem; padding: 2px 5px;" min="0.5" max="40" step="0.5" value="5">
+        <span class="dist-unit" style="font-size: 0.8rem;">m</span>
+      </div>
+    </div>
+
     <!-- 실시간 경사각 & 수평계 카드 -->
     <section class="card level-card">
       <div class="angle-readout">
@@ -912,25 +929,14 @@
       </div>
     </section>
 
-    <!-- 퍼터 전용: 그린 스피드 & 퍼팅 거리 -->
+    <!-- 퍼터 전용: 그린 스피드 -->
     <section class="card" id="putterCard">
-      <div class="section-title">
+      <div class="section-title" style="margin-bottom: 7px;">
         <span>그린 스피드 선택</span>
         <span id="selectedSpeedInfo" style="color: var(--emerald-bright);">보통 · 2.8m</span>
       </div>
-      <div id="speedGrid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;">
+      <div id="speedGrid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;">
         <!-- JS로 그린 스피드 칩 렌더링 -->
-      </div>
-
-      <div class="dist-row">
-        <div style="flex: 1;">
-          <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-sub); margin-bottom: 6px;">퍼팅 거리 조절 (1m ~ 25m)</div>
-          <input type="range" id="puttDistSlider" min="1" max="25" step="0.5" value="5">
-        </div>
-        <div class="dist-input-wrap">
-          <input type="number" id="puttDistInput" class="dist-input" min="0.5" max="40" step="0.5" value="5">
-          <span class="dist-unit">m</span>
-        </div>
       </div>
     </section>
 
@@ -1056,6 +1062,7 @@
       modePutter: document.getElementById('modePutter'),
       modeLie: document.getElementById('modeLie'),
       putterCard: document.getElementById('putterCard'),
+      puttTopBar: document.getElementById('puttTopBar'),
       clubTopBar: document.getElementById('clubTopBar'),
       clubCard: document.getElementById('clubCard'),
       speedGrid: document.getElementById('speedGrid'),
@@ -1157,6 +1164,7 @@
       el.modeLie.setAttribute('aria-selected', !isPutter ? 'true' : 'false');
 
       el.putterCard.style.display = isPutter ? '' : 'none';
+      el.puttTopBar.style.display = isPutter ? '' : 'none';
       el.clubTopBar.style.display = isPutter ? 'none' : '';
       el.clubCard.style.display = isPutter ? 'none' : '';
 
@@ -1570,10 +1578,10 @@
     renderSpeeds();
     renderClubs();
 
-    // 통합 앱(embed=1) 모드 지원: 중복 상단바/2탭 토글 숨김 및 외부 탭 전환 수신
+    // 통합 앱(embed=1) 모드 지원: 중복 헤더/2탭 토글 숨김 및 외부 탭 전환 수신
     if (new URLSearchParams(location.search).get('embed') === '1') {
       const style = document.createElement('style');
-      style.textContent = '.mode-toggle { display: none !important; } .app-container { padding-top: 10px !important; }';
+      style.textContent = '.mode-toggle, .header { display: none !important; } body { padding-top: 8px !important; }';
       document.head.appendChild(style);
     }
 
