@@ -1041,6 +1041,8 @@
     const state = {
       mode: 'putter', // 'putter' | 'lie'
       sensorActive: false,
+      sensorReceiving: false,
+      sensorFallbackTimer: null,
       isHold: false,
       rawBeta: 0,
       rawGamma: 0,
@@ -1192,6 +1194,14 @@
     // 센서 이벤트 핸들러
     function handleOrientation(event) {
       if (event.beta === null && event.gamma === null) return;
+      state.sensorReceiving = true;
+      state.sensorActive = true;
+      if (state.sensorFallbackTimer) {
+        clearTimeout(state.sensorFallbackTimer);
+        state.sensorFallbackTimer = null;
+      }
+      el.sensorBadge.classList.add('active');
+      el.sensorBadgeText.textContent = '센서 연동됨';
       state.rawBeta = event.beta || 0;
       state.rawGamma = event.gamma || 0;
       if (!state.isHold) {
@@ -1228,10 +1238,21 @@
           }
         }
         window.removeEventListener('deviceorientation', handleOrientation, true);
+        window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
         window.addEventListener('deviceorientation', handleOrientation, true);
+        if (state.sensorFallbackTimer) clearTimeout(state.sensorFallbackTimer);
+        if ('ondeviceorientationabsolute' in window) {
+          state.sensorFallbackTimer = setTimeout(() => {
+            if (!state.sensorReceiving) {
+              window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+            }
+          }, 700);
+        }
         state.sensorActive = true;
-        el.sensorBadge.classList.add('active');
-        el.sensorBadgeText.textContent = '센서 연동됨';
+        if (!state.sensorReceiving) {
+          el.sensorBadge.classList.add('active');
+          el.sensorBadgeText.textContent = '센서 대기';
+        }
         if (!fromAuto) showToast('스마트폰 경사 센서가 켜졌습니다!');
       } catch (err) {
         if (!fromAuto) showToast('센서 연결 오류: 수동 슬라이더로 조작할 수 있습니다.');
@@ -1629,20 +1650,20 @@
     setMode(initialHash === 'lie' ? 'lie' : 'putter');
     enableSensor(true);
 
-    // 앱 복귀·첫 터치 시에도 자동 센서 재연결
-    window.addEventListener('pageshow', () => { if (!state.sensorActive) enableSensor(true); });
+    // 앱 복귀·첫 터치 시에도 실제 신호가 없으면 자동 센서 재연결
+    window.addEventListener('pageshow', () => { if (!state.sensorReceiving) enableSensor(true); });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !state.sensorActive) enableSensor(true);
+      if (!document.hidden && !state.sensorReceiving) enableSensor(true);
     });
     document.addEventListener('pointerdown', () => {
-      if (!state.sensorActive) enableSensor(true);
+      if (!state.sensorReceiving) enableSensor(true);
     }, { passive: true });
 
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin) return;
       if (e.data && e.data.type === 'setSlopeMode' && (e.data.mode === 'putter' || e.data.mode === 'lie')) {
         setMode(e.data.mode);
-        if (!state.sensorActive) enableSensor(true);
+        if (!state.sensorReceiving) enableSensor(true);
       } else if (e.data && e.data.type === 'myBagUpdated') {
         CLUBS = loadMyBag();
         if (!CLUBS.find(c => c.id === state.selectedClubId)) {
