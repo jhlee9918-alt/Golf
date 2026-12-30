@@ -257,7 +257,7 @@
       margin: 2px 0;
     }
     .compass-svg { width: 100%; height: 100%; user-select: none; }
-    .smooth-rotate { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: 160px 160px; }
+    .smooth-rotate { transition: transform 0.16s linear; transform-origin: 160px 160px; will-change: transform; }
     .wind-glow { filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.65)); }
 
     .center-readout-btn {
@@ -333,7 +333,9 @@
 
     .club-banner {
       width: 100%;
-      padding: 7px 12px;
+      height: 36px;
+      line-height: 36px;
+      padding: 0 12px;
       border-radius: 12px;
       background: rgba(16, 185, 129, 0.18);
       border: 1px solid rgba(16, 185, 129, 0.35);
@@ -661,12 +663,19 @@
       hourly: [],
       unit: readSaved("unit", "ms"),
       targetHeading: Number(readSaved("target_heading", "0")) || 0,
+      smoothedHeading: null,
+      displayDialAngle: -(Number(readSaved("target_heading", "0")) || 0),
+      lastCalcHeading: null,
+      lastCompassUiAt: 0,
       targetDistance: Number(readSaved("target_distance", "150")) || 150,
       isDeviceCompassActive: false,
       compassEventReceived: false,
       compassTimer: null,
       wakeLock: null
     };
+
+    const shortestAngleDelta = (from, to) => ((to - from + 540) % 360) - 180;
+    const norm360 = (deg) => ((deg % 360) + 360) % 360;
 
     const degToDir = (deg, list = WIND_DIRS_KO) => list[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
     const convertSpeed = (ms, unit) => unit === 'kmh' ? (ms * 3.6).toFixed(1) : unit === 'mph' ? (ms * 2.23694).toFixed(1) : ms.toFixed(1);
@@ -803,6 +812,24 @@
       `).join("");
     }
 
+    function updateCompassTransform(forceCalc = false) {
+      const targetDial = -state.targetHeading;
+      const dialDelta = shortestAngleDelta(norm360(state.displayDialAngle), norm360(targetDial));
+      state.displayDialAngle += dialDelta;
+
+      document.getElementById("compassDialGroup").style.transform = `rotate(${state.displayDialAngle.toFixed(1)}deg)`;
+      document.getElementById("windArrowGroup").style.transform = `rotate(${state.windDirDeg.toFixed(1)}deg)`;
+
+      const roundedHeading = Math.round(norm360(state.targetHeading)) % 360;
+      document.getElementById("targetDegLabel").textContent = `${roundedHeading}° (${degToDir(roundedHeading, CARDINAL_SHORT)})`;
+      document.getElementById("headingSlider").value = roundedHeading;
+
+      if (forceCalc || state.lastCalcHeading === null || Math.abs(shortestAngleDelta(state.lastCalcHeading, roundedHeading)) >= 2) {
+        state.lastCalcHeading = roundedHeading;
+        updateGolfCalc();
+      }
+    }
+
     function updateUI() {
       const unitLabel = getUnitLabel(state.unit);
       document.getElementById("windSpeedVal").textContent = convertSpeed(state.windSpeedMs, state.unit);
@@ -815,18 +842,13 @@
       document.getElementById("humidityVal").textContent = `${Math.round(state.humidity)}%`;
       document.getElementById("rainProbVal").textContent = `${Math.round(state.rainProb)}%`;
 
-      document.getElementById("compassDialGroup").style.transform = `rotate(${-state.targetHeading}deg)`;
-      document.getElementById("windArrowGroup").style.transform = `rotate(${state.windDirDeg}deg)`;
-      document.getElementById("targetDegLabel").textContent = `${Math.round(state.targetHeading)}° (${degToDir(state.targetHeading, CARDINAL_SHORT)})`;
-      document.getElementById("headingSlider").value = Math.round(state.targetHeading);
-
       document.getElementById("locationText").textContent = state.isGps
         ? `현재 GPS (${state.lat.toFixed(3)}, ${state.lon.toFixed(3)})`
         : `${state.locationName} (${state.lat.toFixed(2)}, ${state.lon.toFixed(2)})`;
       document.getElementById("statusDot").className = state.isGps ? "status-dot gps" : "status-dot";
       document.getElementById("gpsNoticeBadge").style.display = state.isGps ? "none" : "inline-block";
 
-      updateGolfCalc();
+      updateCompassTransform(true);
       renderHourlyForecast();
     }
 
@@ -894,19 +916,40 @@
     }
 
     function handleOrientation(event) {
-      let heading = null;
+      let rawHeading = null;
       if (typeof event.webkitCompassHeading === "number" && !Number.isNaN(event.webkitCompassHeading)) {
-        heading = event.webkitCompassHeading;
+        rawHeading = event.webkitCompassHeading;
       } else if (typeof event.alpha === "number" && !Number.isNaN(event.alpha)) {
-        heading = (360 - event.alpha) % 360;
+        rawHeading = (360 - event.alpha) % 360;
       }
-      if (heading !== null) {
-        state.compassEventReceived = true;
-        if (state.compassTimer) { clearTimeout(state.compassTimer); state.compassTimer = null; }
-        state.targetHeading = ((heading % 360) + 360) % 360;
+      if (rawHeading === null) return;
+
+      rawHeading = norm360(rawHeading);
+      const isFirst = !state.compassEventReceived || state.smoothedHeading === null;
+      state.compassEventReceived = true;
+      if (state.compassTimer) { clearTimeout(state.compassTimer); state.compassTimer = null; }
+
+      if (isFirst) {
+        state.smoothedHeading = rawHeading;
+        state.targetHeading = rawHeading;
+        state.lastCompassUiAt = performance.now();
         setCompassUI(true, "켜짐");
-        updateUI();
+        updateCompassTransform(true);
+        return;
       }
+
+      // Low-pass filter (circular shortest-angle delta)
+      const delta = shortestAngleDelta(state.smoothedHeading, rawHeading);
+      if (Math.abs(delta) < 1.2) return; // ignore tiny sensor tremor
+      state.smoothedHeading = norm360(state.smoothedHeading + delta * 0.18);
+
+      const now = performance.now();
+      if (now - state.lastCompassUiAt < 110) return; // max ~9 fps for steady reading
+      state.lastCompassUiAt = now;
+
+      state.targetHeading = state.smoothedHeading;
+      setCompassUI(true, "켜짐");
+      updateCompassTransform(false);
     }
 
     function stopDeviceCompass(label = "나침반") {
@@ -998,13 +1041,15 @@
       document.getElementById("headingSlider").addEventListener("input", (e) => {
         if (state.isDeviceCompassActive) stopDeviceCompass("수동");
         state.targetHeading = Number(e.target.value);
+        state.smoothedHeading = state.targetHeading;
         saveKey("target_heading", state.targetHeading);
-        updateUI();
+        updateCompassTransform(true);
       });
       document.getElementById("distSlider").addEventListener("input", (e) => {
         state.targetDistance = Number(e.target.value);
         saveKey("target_distance", state.targetDistance);
-        updateUI();
+        document.getElementById("actualDistVal").textContent = state.targetDistance;
+        updateGolfCalc();
       });
     });
   </script>
