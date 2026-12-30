@@ -422,7 +422,7 @@
     .control-row {
       width: 100%;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 8px;
     }
 
@@ -447,6 +447,7 @@
     }
 
     .btn-primary {
+      display: none !important;
       grid-column: span 1;
       background: linear-gradient(135deg, #10b981 0%, #059669 100%);
       border: none;
@@ -1207,31 +1208,33 @@
       updateUI();
     }
 
-    // iOS 13+ 권한 요청 포함 센서 활성화
-    async function enableSensor() {
+    // iOS 13+ 권한 요청 포함 센서 자동 활성화
+    async function enableSensor(fromAuto = false) {
       try {
         if (typeof DeviceOrientationEvent === 'undefined') {
-          showToast('이 기기는 방향 센서를 지원하지 않습니다. 슬라이더를 사용하세요.');
+          if (!fromAuto) showToast('이 기기는 방향 센서를 지원하지 않습니다. 슬라이더를 사용하세요.');
           return;
         }
         if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-          const permission = await DeviceOrientationEvent.requestPermission();
-          if (permission !== 'granted') {
-            showToast('센서 권한이 거부되었습니다. 수동 슬라이더를 이용해주세요.');
+          try {
+            const permission = await DeviceOrientationEvent.requestPermission();
+            if (permission !== 'granted') {
+              if (!fromAuto) showToast('센서 권한이 거부되었습니다. 수동 슬라이더를 이용해주세요.');
+              return;
+            }
+          } catch (permErr) {
+            // iOS에서 제스처 없이 호출된 경우 조용히 대기 (첫 터치 시 재시도)
             return;
           }
         }
+        window.removeEventListener('deviceorientation', handleOrientation, true);
         window.addEventListener('deviceorientation', handleOrientation, true);
         state.sensorActive = true;
         el.sensorBadge.classList.add('active');
         el.sensorBadgeText.textContent = '센서 연동됨';
-        el.btnSensor.textContent = '센서 측정 중 (스마트폰을 지면에 대세요)';
-        el.btnSensor.style.background = '#1e293b';
-        el.btnSensor.style.color = '#34d399';
-        el.btnSensor.style.border = '1px solid #10b981';
-        showToast('스마트폰 경사 센서가 켜졌습니다!');
+        if (!fromAuto) showToast('스마트폰 경사 센서가 켜졌습니다!');
       } catch (err) {
-        showToast('센서 연결 오류: 수동 슬라이더로 조작할 수 있습니다.');
+        if (!fromAuto) showToast('센서 연결 오류: 수동 슬라이더로 조작할 수 있습니다.');
       }
     }
 
@@ -1624,11 +1627,22 @@
 
     const initialHash = location.hash.replace('#', '');
     setMode(initialHash === 'lie' ? 'lie' : 'putter');
+    enableSensor(true);
+
+    // 앱 복귀·첫 터치 시에도 자동 센서 재연결
+    window.addEventListener('pageshow', () => { if (!state.sensorActive) enableSensor(true); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !state.sensorActive) enableSensor(true);
+    });
+    document.addEventListener('pointerdown', () => {
+      if (!state.sensorActive) enableSensor(true);
+    }, { passive: true });
 
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin) return;
       if (e.data && e.data.type === 'setSlopeMode' && (e.data.mode === 'putter' || e.data.mode === 'lie')) {
         setMode(e.data.mode);
+        if (!state.sensorActive) enableSensor(true);
       } else if (e.data && e.data.type === 'myBagUpdated') {
         CLUBS = loadMyBag();
         if (!CLUBS.find(c => c.id === state.selectedClubId)) {
