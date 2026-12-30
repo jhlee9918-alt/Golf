@@ -241,13 +241,13 @@
     }
     .shot-label { color: var(--amber-light); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .shot-label .amber-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--amber); flex-shrink: 0; }
-    .shot-deg { color: var(--text); font-variant-numeric: tabular-nums; display: inline-block; min-width: 72px; }
+    .shot-deg { color: var(--text); font-variant-numeric: tabular-nums; display: inline-block; width: 96px; text-align: left; white-space: nowrap; }
 
     .wind-rel-badge {
       padding: 0 8px;
       height: 24px;
       line-height: 22px;
-      min-width: 86px;
+      min-width: 96px;
       text-align: center;
       border-radius: 8px;
       background: #0f172a;
@@ -269,7 +269,7 @@
       margin: 2px 0;
     }
     .compass-svg { width: 100%; height: 100%; user-select: none; }
-    .smooth-rotate { transition: transform 0.16s linear; transform-origin: 160px 160px; will-change: transform; }
+    .smooth-rotate { transition: transform 0.24s ease-out; transform-origin: 160px 160px; will-change: transform; }
     .wind-glow { filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.65)); }
 
     .center-readout-btn {
@@ -959,11 +959,11 @@
 
       // Low-pass filter (circular shortest-angle delta)
       const delta = shortestAngleDelta(state.smoothedHeading, rawHeading);
-      if (Math.abs(delta) < 1.2) return; // ignore tiny sensor tremor
-      state.smoothedHeading = norm360(state.smoothedHeading + delta * 0.18);
+      if (Math.abs(delta) < 1.8) return; // ignore tiny sensor tremor
+      state.smoothedHeading = norm360(state.smoothedHeading + delta * 0.12);
 
       const now = performance.now();
-      if (now - state.lastCompassUiAt < 110) return; // max ~9 fps for steady reading
+      if (now - state.lastCompassUiAt < 160) return; // max ~6 fps for calm, steady reading
       state.lastCompassUiAt = now;
 
       state.targetHeading = state.smoothedHeading;
@@ -973,6 +973,7 @@
 
     function stopDeviceCompass(label = "나침반") {
       if (state.compassTimer) { clearTimeout(state.compassTimer); state.compassTimer = null; }
+      if (state.compassFallbackTimer) { clearTimeout(state.compassFallbackTimer); state.compassFallbackTimer = null; }
       window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
       window.removeEventListener("deviceorientation", handleOrientation, true);
       state.isDeviceCompassActive = false;
@@ -1011,9 +1012,17 @@
       window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
       window.removeEventListener("deviceorientation", handleOrientation, true);
       if ("ondeviceorientationabsolute" in window) {
+        // Android Chrome: listen ONLY to absolute north so it never fights relative deviceorientation
         window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+        if (state.compassFallbackTimer) clearTimeout(state.compassFallbackTimer);
+        state.compassFallbackTimer = setTimeout(() => {
+          if (!state.compassEventReceived && state.isDeviceCompassActive && !state.userStoppedCompass) {
+            window.addEventListener("deviceorientation", handleOrientation, true);
+          }
+        }, 1200);
+      } else {
+        window.addEventListener("deviceorientation", handleOrientation, true);
       }
-      window.addEventListener("deviceorientation", handleOrientation, true);
       state.isDeviceCompassActive = true;
       setCompassUI(true, "켜짐");
 
