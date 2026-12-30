@@ -33,6 +33,11 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
       background-color: var(--bg-dark);
@@ -41,15 +46,22 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 12px 12px 32px;
+      padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 96px);
     }
 
     .app-container {
       width: 100%;
       max-width: 480px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
     }
 
     /* 헤더 */
@@ -607,8 +619,10 @@
 
     .result-hero {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
+      width: 100%;
+      min-width: 0;
     }
 
     .metric-box {
@@ -619,19 +633,27 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
+      overflow: hidden;
+      min-height: 112px;
     }
 
     .metric-label {
       font-size: 0.72rem;
       color: var(--text-sub);
       font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .metric-value {
-      font-size: 1.65rem;
+      font-size: 1.55rem;
       font-weight: 900;
       letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      line-height: 1.2;
       color: var(--text-main);
     }
 
@@ -644,9 +666,13 @@
     }
 
     .metric-sub {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--text-sub);
       font-weight: 600;
+      line-height: 1.38;
+      min-height: 2.8em;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
     }
 
     /* 시각적 에이밍 가이드 다이어그램 */
@@ -659,15 +685,27 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .diagram-title {
       width: 100%;
+      min-width: 0;
       display: flex;
       justify-content: space-between;
-      font-size: 0.74rem;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      min-height: 22px;
+      font-size: 0.73rem;
       font-weight: 700;
       color: var(--text-sub);
+    }
+
+    #diagramBadge {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .diagram-svg {
@@ -683,18 +721,68 @@
       border-left: 4px solid var(--emerald);
       border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
       padding: 10px 12px;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       color: #e2e8f0;
-      line-height: 1.5;
+      line-height: 1.48;
+      min-height: 70px;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
     }
 
     .tip-box strong {
       color: var(--emerald-bright);
     }
 
+    /* 하단 원터치 값 고정 플로팅 버튼 */
+    .floating-hold-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
+      background: linear-gradient(180deg, rgba(11, 17, 32, 0) 0%, rgba(11, 17, 32, 0.92) 32%, #0b1120 100%);
+      display: flex;
+      justify-content: center;
+      z-index: 500;
+      pointer-events: none;
+    }
+
+    .floating-hold-btn {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 456px;
+      height: 52px;
+      border-radius: 14px;
+      border: 2px solid var(--emerald);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald-bright);
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+    }
+
+    .floating-hold-btn:active {
+      transform: scale(0.985);
+    }
+
+    .floating-hold-btn.hold {
+      border-color: #fbbf24;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1c1917;
+      box-shadow: 0 6px 22px rgba(245, 158, 11, 0.4);
+    }
+
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 80px;
       left: 50%;
       transform: translateX(-50%) translateY(80px);
       background: #1e293b;
@@ -820,7 +908,7 @@
         <span>그린 스피드 선택</span>
         <span id="selectedSpeedInfo" style="color: var(--emerald-bright);">보통 · 2.8m</span>
       </div>
-      <div class="club-grid" id="speedGrid" style="grid-template-columns: repeat(3, 1fr);">
+      <div id="speedGrid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;">
         <!-- JS로 그린 스피드 칩 렌더링 -->
       </div>
 
@@ -889,6 +977,12 @@
         <strong>실전 팁:</strong> 평지입니다. 평소 <strong>7I (142m)</strong> 리듬으로 자신 있게 공략하세요.
       </div>
     </section>
+  </div>
+
+  <div class="floating-hold-wrap">
+    <button type="button" id="floatingHoldBtn" class="floating-hold-btn" aria-pressed="false">
+      ● 측정 중 · 터치하여 값 고정
+    </button>
   </div>
 
   <div id="toast" class="toast">메시지</div>
@@ -963,6 +1057,7 @@
       bubbleBall: document.getElementById('bubbleBall'),
       btnSensor: document.getElementById('btnSensor'),
       btnHold: document.getElementById('btnHold'),
+      floatingHoldBtn: document.getElementById('floatingHoldBtn'),
       btnCalibrate: document.getElementById('btnCalibrate'),
       btnResetAngle: document.getElementById('btnResetAngle'),
       angleSlider: document.getElementById('angleSlider'),
@@ -1034,10 +1129,7 @@
     function setMode(mode) {
       state.mode = mode;
       state.isHold = false;
-      el.btnHold.classList.remove('active');
-      el.btnHold.textContent = '각도 고정 (HOLD)';
-      el.angleDisplay.classList.remove('hold');
-      el.bubbleBall.classList.remove('hold');
+      syncHoldUI();
 
       const isPutter = mode === 'putter';
       el.modePutter.classList.toggle('active', isPutter);
@@ -1367,14 +1459,26 @@
     el.modeLie.addEventListener('click', () => setMode('lie'));
     el.btnSensor.addEventListener('click', enableSensor);
 
-    el.btnHold.addEventListener('click', () => {
-      state.isHold = !state.isHold;
+    function syncHoldUI() {
       el.btnHold.classList.toggle('active', state.isHold);
       el.angleDisplay.classList.toggle('hold', state.isHold);
       el.bubbleBall.classList.toggle('hold', state.isHold);
       el.btnHold.textContent = state.isHold ? '고정 해제 (RESUME)' : '각도 고정 (HOLD)';
-      showToast(state.isHold ? '현재 각도가 고정되었습니다.' : '실시간 측정을 재개합니다.');
-    });
+      el.floatingHoldBtn.classList.toggle('hold', state.isHold);
+      el.floatingHoldBtn.setAttribute('aria-pressed', state.isHold ? 'true' : 'false');
+      el.floatingHoldBtn.textContent = state.isHold
+        ? '🔒 값 고정됨 · 터치하여 측정 재개'
+        : '● 측정 중 · 터치하여 값 고정';
+    }
+
+    function toggleHold() {
+      state.isHold = !state.isHold;
+      syncHoldUI();
+      showToast(state.isHold ? '현재 측정값이 고정되었습니다.' : '실시간 측정 모드로 돌아갑니다.');
+    }
+
+    el.btnHold.addEventListener('click', toggleHold);
+    el.floatingHoldBtn.addEventListener('click', toggleHold);
 
     el.btnCalibrate.addEventListener('click', () => {
       if (state.sensorActive) {
@@ -1404,10 +1508,7 @@
 
     el.angleSlider.addEventListener('input', (e) => {
       state.isHold = false;
-      el.btnHold.classList.remove('active');
-      el.angleDisplay.classList.remove('hold');
-      el.bubbleBall.classList.remove('hold');
-      el.btnHold.textContent = '각도 고정 (HOLD)';
+      syncHoldUI();
       const val = parseFloat(e.target.value);
       if (state.mode === 'putter') state.elevAngle = val;
       else state.lieAngle = val;
