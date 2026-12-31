@@ -275,6 +275,27 @@
       border-color: var(--amber);
     }
 
+    .aim-top-hint {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--sky);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      line-height: 1.2;
+      margin-top: 2px;
+    }
+
+    .aim-top-hint.amber {
+      color: var(--amber);
+    }
+
+    .aim-top-hint.flat {
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
     .target-dir-btn {
       position: absolute;
       top: 10px;
@@ -962,6 +983,7 @@
         <div class="angle-meta">
           <div class="slope-percent" id="percentDisplay">0.0%</div>
           <div class="slope-label" id="slopeBadge">평지</div>
+          <div class="aim-top-hint flat" id="aimTopHint">직선</div>
         </div>
       </div>
 
@@ -1203,6 +1225,7 @@
       angleDisplay: document.getElementById('angleDisplay'),
       percentDisplay: document.getElementById('percentDisplay'),
       slopeBadge: document.getElementById('slopeBadge'),
+      aimTopHint: document.getElementById('aimTopHint'),
       btnTargetDir: document.getElementById('btnTargetDir'),
       targetDirArrow: document.getElementById('targetDirArrow'),
       targetDirText: document.getElementById('targetDirText'),
@@ -1575,6 +1598,16 @@
         el.metric2Value.className = cups >= 3 ? 'metric-value amber' : 'metric-value';
         el.metric2Sub.textContent = absSidePct < 0.4 ? '좌/우 경사 거의 없음' : `약 ${Math.round(breakCm)}cm · ${curveDesc}`;
 
+        if (el.aimTopHint) {
+          if (absSidePct < 0.4) {
+            el.aimTopHint.textContent = '직선';
+            el.aimTopHint.className = 'aim-top-hint flat';
+          } else {
+            el.aimTopHint.textContent = `${aimDir} ${cups.toFixed(1)}컵`;
+            el.aimTopHint.className = cups >= 3 ? 'aim-top-hint amber' : 'aim-top-hint';
+          }
+        }
+
         const badgeParts = [];
         if (Math.abs(elevPct) >= 0.4) badgeParts.push(elevPct > 0 ? `오르막 ${elevPct.toFixed(1)}%` : `내리막 ${elevPct.toFixed(1)}%`);
         if (absSidePct >= 0.4) badgeParts.push(`${aimDir} ${cups.toFixed(1)}컵`);
@@ -1627,6 +1660,16 @@
         el.metric1Value.textContent = absCurve < 1.0 ? '정중앙' : `${aimOffset.toFixed(1)}m`;
         el.metric1Value.className = absCurve >= 5 ? 'metric-value amber' : 'metric-value emerald';
         el.metric1Sub.textContent = absCurve < 1.0 ? '평지 라이 (구질 직선)' : shotShape;
+
+        if (el.aimTopHint) {
+          if (absCurve < 1.0) {
+            el.aimTopHint.textContent = '정중앙';
+            el.aimTopHint.className = 'aim-top-hint flat';
+          } else {
+            el.aimTopHint.textContent = `${direction} ${aimOffset.toFixed(1)}m`;
+            el.aimTopHint.className = absCurve >= 5 ? 'aim-top-hint amber' : 'aim-top-hint';
+          }
+        }
 
         el.metric2Label.textContent = '복합 보정 · 추천';
         el.metric2Value.textContent = `${playsLikeDist}m (${recClub.short})`;
