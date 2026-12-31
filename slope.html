@@ -198,13 +198,24 @@
       position: relative;
     }
 
-    .angle-readout {
+    .level-top-bar {
       width: 100%;
-      min-height: 44px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 48px;
+    }
+
+    .angle-readout {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
       justify-content: center;
-      padding: 0 66px;
+      padding: 0;
+      text-align: left;
     }
 
     .angle-main {
@@ -231,9 +242,11 @@
     .angle-meta {
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
-      gap: 2px;
+      gap: 3px;
+      width: 100%;
+      min-width: 0;
     }
 
     .slope-percent {
@@ -245,15 +258,16 @@
     }
 
     .slope-label {
-      font-size: 1.18rem;
+      font-size: 0.92rem;
       font-weight: 900;
       letter-spacing: -0.02em;
-      padding: 7px 16px;
+      padding: 4px 11px;
       border-radius: 999px;
       background: var(--emerald-dim);
       color: var(--emerald-bright);
       border: 1.5px solid rgba(52, 211, 153, 0.35);
       white-space: nowrap;
+      text-align: left;
       transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
@@ -276,14 +290,15 @@
     }
 
     .aim-top-hint {
-      font-size: 0.96rem;
+      font-size: 0.88rem;
       font-weight: 800;
       color: var(--sky);
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       line-height: 1.2;
-      margin-top: 2px;
+      padding-left: 2px;
+      text-align: left;
     }
 
     .aim-top-hint.amber {
@@ -292,21 +307,19 @@
 
     .aim-top-hint.flat {
       color: var(--text-sub);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
     }
 
     .target-dir-btn {
-      position: absolute;
-      top: 10px;
-      right: 12px;
-      z-index: 5;
+      flex-shrink: 0;
       border: 1.5px solid rgba(56, 189, 248, 0.5);
       background: rgba(56, 189, 248, 0.12);
       color: #7dd3fc;
       border-radius: 12px;
-      padding: 5px 8px;
-      min-width: 56px;
+      padding: 6px 9px;
+      min-width: 58px;
+      height: 46px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -973,18 +986,20 @@
 
     <!-- 실시간 경사각 & 수평계 카드 -->
     <section class="card level-card">
-      <button type="button" id="btnTargetDir" class="target-dir-btn" aria-label="타깃 방향 변경">
-        <span id="targetDirArrow" class="td-arrow">↑</span>
-        <span id="targetDirText" class="td-text">타깃 위</span>
-      </button>
-
-      <div class="angle-readout">
-        <div class="angle-main" id="angleDisplay">0.0<span class="angle-unit">°</span></div>
-        <div class="angle-meta">
-          <div class="slope-percent" id="percentDisplay">0.0%</div>
-          <div class="slope-label" id="slopeBadge">평지</div>
-          <div class="aim-top-hint flat" id="aimTopHint">직선</div>
+      <div class="level-top-bar">
+        <div class="angle-readout">
+          <div class="angle-main" id="angleDisplay">0.0<span class="angle-unit">°</span></div>
+          <div class="angle-meta">
+            <div class="slope-percent" id="percentDisplay">0.0%</div>
+            <div class="slope-label" id="slopeBadge">평지</div>
+            <div class="aim-top-hint flat" id="aimTopHint">직선</div>
+          </div>
         </div>
+
+        <button type="button" id="btnTargetDir" class="target-dir-btn" aria-label="타깃 방향 변경">
+          <span id="targetDirArrow" class="td-arrow">↑</span>
+          <span id="targetDirText" class="td-text">타깃 위</span>
+        </button>
       </div>
 
       <!-- 원형 4방향 버블 레벨 게이지 -->
@@ -1363,10 +1378,10 @@
       el.dirLeft.classList.remove('target-active');
       el.dirBottom.classList.remove('target-active');
 
-      const hookLbl = isPutter ? '우→좌 훅<br>(+)' : '훅라이<br>(+)';
-      const sliceLbl = isPutter ? '좌→우<br>슬라이스 (-)' : '슬라이스<br>라이 (-)';
-      const hookShort = isPutter ? '우→좌 훅 (+)' : '훅라이 (+)';
-      const sliceShort = isPutter ? '좌→우 (-)' : '슬라이스 (-)';
+      const hookLbl = '훅라이<br>(+)';
+      const sliceLbl = '슬라이스<br>라이 (-)';
+      const hookShort = '훅라이 (+)';
+      const sliceShort = '슬라이스 (-)';
 
       if (!isRight) {
         el.dirTop.innerHTML = '타깃 ↑<br>오르막 (+)';
@@ -1522,7 +1537,7 @@
       el.axisElevVal.textContent = `${eSign}${state.elevAngle.toFixed(1)}°`;
       el.axisLieVal.textContent = `${lSign}${state.lieAngle.toFixed(1)}°`;
 
-      // 상단 1번 표시부: 오르막/내리막 · 슬라이스/훅라이 표기만 간결하게 표시
+      // 상단 1번 표시부: 오르막/내리막 · 훅라이/슬라이스라이 표기만 간결하게 표시
       el.slopeBadge.className = 'slope-label' + (state.isHold ? ' hold' : '');
       if (state.mode === 'putter') {
         const totalMag = Math.hypot(state.elevAngle, state.lieAngle);
@@ -1530,7 +1545,7 @@
           el.slopeBadge.textContent = '평지';
         } else {
           const ud = Math.abs(state.elevAngle) < 0.6 ? '' : (state.elevAngle > 0 ? '오르막' : '내리막');
-          const lr = Math.abs(state.lieAngle) < 0.6 ? '' : (state.lieAngle > 0 ? '우→좌 훅' : '좌→우 슬라이스');
+          const lr = Math.abs(state.lieAngle) < 0.6 ? '' : (state.lieAngle > 0 ? '훅라이' : '슬라이스라이');
           el.slopeBadge.textContent = [ud, lr].filter(Boolean).join(' · ') || '미세 경사';
           if (totalMag >= 3.5) el.slopeBadge.classList.add('danger');
           else if (totalMag >= 1.8) el.slopeBadge.classList.add('warn');
@@ -1599,12 +1614,20 @@
         el.metric2Sub.textContent = absSidePct < 0.4 ? '좌/우 경사 거의 없음' : `약 ${Math.round(breakCm)}cm · ${curveDesc}`;
 
         if (el.aimTopHint) {
-          if (absSidePct < 0.4) {
+          const stepDiff = Math.abs(playSteps - actualSteps);
+          const hintParts = [];
+          if (Math.abs(elevPct) >= 0.4 && stepDiff >= 0.1) {
+            hintParts.push(`${stepDiff.toFixed(1)}걸음 ${elevPct > 0 ? '길게' : '짧게'}`);
+          }
+          if (absSidePct >= 0.4) {
+            hintParts.push(`${aimDir} ${cups.toFixed(1)}컵`);
+          }
+          if (!hintParts.length) {
             el.aimTopHint.textContent = '직선';
             el.aimTopHint.className = 'aim-top-hint flat';
           } else {
-            el.aimTopHint.textContent = `${aimDir} ${cups.toFixed(1)}컵`;
-            el.aimTopHint.className = cups >= 3 ? 'aim-top-hint amber' : 'aim-top-hint';
+            el.aimTopHint.textContent = hintParts.join(' · ');
+            el.aimTopHint.className = (cups >= 3 || Math.abs(elevPct) >= 5) ? 'aim-top-hint amber' : 'aim-top-hint';
           }
         }
 

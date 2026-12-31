@@ -256,9 +256,13 @@
       font-weight: 700;
       padding: 0 2px;
     }
+    .shot-meta-left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
     .shot-label { color: var(--amber-light); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
     .shot-label .amber-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--amber); flex-shrink: 0; }
     .shot-deg { color: var(--text); font-variant-numeric: tabular-nums; display: inline-block; width: 96px; text-align: left; white-space: nowrap; }
+    .shot-aim-top { font-size: 13px; font-weight: 800; color: #38bdf8; font-variant-numeric: tabular-nums; padding-left: 13px; line-height: 1.2; white-space: nowrap; text-align: left; }
+    .shot-aim-top.flat { color: #64748b; font-size: 12px; font-weight: 700; }
+    .shot-aim-top.strong { color: var(--amber-light); }
 
     .wind-rel-badge {
       padding: 0 8px;
@@ -507,11 +511,14 @@
 
     <div class="main-grid">
       <section class="golf-card hero-compass-card">
-        <div class="compass-meta">
-          <span class="shot-label">
-            <span class="amber-dot"></span>
-            샷 방향 <span id="targetDegLabel" class="shot-deg">0° (북)</span>
-          </span>
+        <div class="compass-meta" style="align-items: flex-start;">
+          <div class="shot-meta-left">
+            <span class="shot-label">
+              <span class="amber-dot"></span>
+              샷 방향 <span id="targetDegLabel" class="shot-deg">0° (북)</span>
+            </span>
+            <span id="shotAimTop" class="shot-aim-top flat">직선</span>
+          </div>
           <span id="windRelBadge" class="wind-rel-badge">바람 분석 중</span>
         </div>
 
@@ -857,12 +864,21 @@
 
       const driftM = Math.round((Math.abs(crosswindMs) * 1.2) * (d / 100));
       const driftNote = document.getElementById("driftNote");
+      const shotAimTop = document.getElementById("shotAimTop");
       let aimTip = "";
       if (driftM >= 1) {
         aimTip = crosswindMs > 0 ? `우측 ${driftM}m` : `좌측 ${driftM}m`;
         driftNote.textContent = `${aimTip} 겨냥`;
+        if (shotAimTop) {
+          shotAimTop.textContent = aimTip;
+          shotAimTop.className = driftM >= 5 ? "shot-aim-top strong" : "shot-aim-top";
+        }
       } else {
         driftNote.textContent = "옆바람 밀림 없음";
+        if (shotAimTop) {
+          shotAimTop.textContent = "직선";
+          shotAimTop.className = "shot-aim-top flat";
+        }
       }
 
       let clubTip = "정타 유지";
