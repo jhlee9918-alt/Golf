@@ -1021,8 +1021,8 @@
               </defs>
               <line x1="92" y1="73" x2="92" y2="16" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" marker-end="url(#targetArrowHead)" />
             </svg>
-            <span class="ring-tag t-5">10°</span>
-            <span class="ring-tag t-15">20°</span>
+            <span id="ringTagMid" class="ring-tag t-5">10°</span>
+            <span id="ringTagOuter" class="ring-tag t-15">20°</span>
             <div id="bubbleBall" class="bubble-ball"></div>
           </div>
           <span id="dirRight" class="dir-label dir-right">훅라이<br>(+)</span>
@@ -1056,7 +1056,7 @@
       <!-- PC / 수동 테스트용 슬라이더 -->
       <div class="manual-box">
         <div class="manual-header">
-          <span>수동 각도 조절 (-20° ~ +20°)</span>
+          <span id="manualSliderLabel">수동 각도 조절 (-20° ~ +20°)</span>
           <button type="button" id="btnResetAngle" class="reset-link">0° 초기화</button>
         </div>
         <input type="range" id="angleSlider" min="-20" max="20" step="0.5" value="0">
@@ -1260,6 +1260,9 @@
       btnCalibrate: document.getElementById('btnCalibrate'),
       btnResetAngle: document.getElementById('btnResetAngle'),
       angleSlider: document.getElementById('angleSlider'),
+      manualSliderLabel: document.getElementById('manualSliderLabel'),
+      ringTagMid: document.getElementById('ringTagMid'),
+      ringTagOuter: document.getElementById('ringTagOuter'),
       clubGrid: document.getElementById('clubGrid'),
       selectedClubInfo: document.getElementById('selectedClubInfo'),
       distSlider: document.getElementById('distSlider'),
@@ -1353,14 +1356,25 @@
 
       el.diagramTitle.textContent = isPutter ? '그린 퍼팅 라인 & 브레이크' : '복합 라이 에이밍 · 거리 보정';
 
+      const maxDeg = getMaxAngle();
+      if (el.ringTagMid) el.ringTagMid.textContent = isPutter ? '10°' : '22.5°';
+      if (el.ringTagOuter) el.ringTagOuter.textContent = isPutter ? '20°' : '45°';
+      if (el.manualSliderLabel) el.manualSliderLabel.textContent = `수동 각도 조절 (-${maxDeg}° ~ +${maxDeg}°)`;
+      el.angleSlider.min = -maxDeg;
+      el.angleSlider.max = maxDeg;
+
       syncTargetDirUI();
       if (state.sensorActive) {
         applySensorAngle();
       } else {
         syncAxesFromScreen();
-        el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
+        el.angleSlider.value = Math.max(-maxDeg, Math.min(maxDeg, state.currentAngle));
         updateUI();
       }
+    }
+
+    function getMaxAngle() {
+      return state.mode === 'lie' ? 45 : 20;
     }
 
     function syncTargetDirUI() {
@@ -1418,8 +1432,9 @@
       if (state.sensorActive) {
         applySensorAngle();
       } else {
+        const maxDeg = getMaxAngle();
         syncAxesFromScreen();
-        el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
+        el.angleSlider.value = Math.max(-maxDeg, Math.min(maxDeg, state.currentAngle));
         updateUI();
       }
       showToast(state.targetDir === 'right' ? '타깃 방향: 오른쪽 (→)' : '타깃 방향: 위쪽 (↑)');
@@ -1444,11 +1459,13 @@
     }
 
     function applySensorAngle() {
-      const clamp25 = (v) => Math.max(-25, Math.min(25, v));
-      state.screenUp = Math.round(clamp25(state.rawBeta - state.zeroBeta) * 2) / 2;
-      state.screenRight = Math.round(clamp25(-(state.rawGamma - state.zeroGamma)) * 2) / 2;
+      const maxDeg = getMaxAngle();
+      const sensorLimit = state.mode === 'lie' ? 45 : 25;
+      const clampLim = (v) => Math.max(-sensorLimit, Math.min(sensorLimit, v));
+      state.screenUp = Math.round(clampLim(state.rawBeta - state.zeroBeta) * 2) / 2;
+      state.screenRight = Math.round(clampLim(-(state.rawGamma - state.zeroGamma)) * 2) / 2;
       syncAxesFromScreen();
-      el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
+      el.angleSlider.value = Math.max(-maxDeg, Math.min(maxDeg, state.currentAngle));
       updateUI();
     }
 
@@ -1520,10 +1537,11 @@
 
       // 원형 4방향 버블 레벨 이동 (물리적으로 기기의 가장 높은 방향, 최대 반경 73px)
       const maxR = 73;
-      const sUp = Math.max(-20, Math.min(20, state.screenUp));
-      const sRight = Math.max(-20, Math.min(20, state.screenRight));
-      let bx = (sRight / 20) * maxR;
-      let by = -(sUp / 20) * maxR;
+      const maxDeg = getMaxAngle();
+      const sUp = Math.max(-maxDeg, Math.min(maxDeg, state.screenUp));
+      const sRight = Math.max(-maxDeg, Math.min(maxDeg, state.screenRight));
+      let bx = (sRight / maxDeg) * maxR;
+      let by = -(sUp / maxDeg) * maxR;
       const mag = Math.hypot(bx, by);
       if (mag > maxR) {
         bx = (bx / mag) * maxR;
