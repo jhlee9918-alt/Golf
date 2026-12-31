@@ -1687,13 +1687,24 @@
         el.metric1Sub.textContent = absCurve < 1.0 ? '평지 라이 (구질 직선)' : shotShape;
 
         if (el.aimTopHint) {
+          let clubTip = '';
+          if (diffM >= 18) clubTip = '2클럽 길게';
+          else if (diffM >= 8) clubTip = '1클럽 길게';
+          else if (diffM >= 4) clubTip = '반클럽 길게';
+          else if (diffM <= -18) clubTip = '2클럽 짧게';
+          else if (diffM <= -10) clubTip = '1클럽 짧게';
+          else if (diffM <= -4) clubTip = '반클럽 짧게';
+
           const aimRounded = Math.round(aimOffset);
-          if (absCurve < 1.0 || aimRounded < 1) {
+          const aimPart = (absCurve < 1.0 || aimRounded < 1) ? '' : `${direction} ${aimRounded}m`;
+          const hintParts = [clubTip, aimPart].filter(Boolean);
+
+          if (!hintParts.length) {
             el.aimTopHint.textContent = '정중앙';
             el.aimTopHint.className = 'aim-top-hint flat';
           } else {
-            el.aimTopHint.textContent = `${direction} ${aimRounded}m`;
-            el.aimTopHint.className = absCurve >= 5 ? 'aim-top-hint amber' : 'aim-top-hint';
+            el.aimTopHint.textContent = hintParts.join(' · ');
+            el.aimTopHint.className = (absCurve >= 5 || Math.abs(diffM) >= 10) ? 'aim-top-hint amber' : 'aim-top-hint';
           }
         }
 
