@@ -869,25 +869,30 @@
       if (driftM >= 1) {
         aimTip = crosswindMs > 0 ? `우측 ${driftM}m` : `좌측 ${driftM}m`;
         driftNote.textContent = `${aimTip} 겨냥`;
-        if (shotAimTop) {
-          shotAimTop.textContent = aimTip;
-          shotAimTop.className = driftM >= 5 ? "shot-aim-top strong" : "shot-aim-top";
-        }
       } else {
         driftNote.textContent = "옆바람 밀림 없음";
-        if (shotAimTop) {
-          shotAimTop.textContent = "직선";
-          shotAimTop.className = "shot-aim-top flat";
-        }
       }
 
       let clubTip = "정타 유지";
       if (diffM >= 18) clubTip = "2클럽 길게";
       else if (diffM >= 8) clubTip = "1클럽 길게";
       else if (diffM >= 4) clubTip = "반클럽 길게";
+      else if (diffM <= -18) clubTip = "2클럽 짧게";
       else if (diffM <= -10) clubTip = "1클럽 짧게";
       else if (diffM <= -4) clubTip = "반클럽 짧게";
       document.getElementById("clubTipBadge").textContent = aimTip ? `${clubTip} · ${aimTip}` : clubTip;
+
+      if (shotAimTop) {
+        const clubPart = clubTip === "정타 유지" ? "" : clubTip;
+        const topParts = [clubPart, aimTip].filter(Boolean);
+        if (!topParts.length) {
+          shotAimTop.textContent = "직선";
+          shotAimTop.className = "shot-aim-top flat";
+        } else {
+          shotAimTop.textContent = topParts.join(" · ");
+          shotAimTop.className = (driftM >= 5 || Math.abs(diffM) >= 10) ? "shot-aim-top strong" : "shot-aim-top";
+        }
+      }
 
       const relBadge = document.getElementById("windRelBadge");
       if (state.windSpeedMs < 0.8) relBadge.textContent = "바람 거의 없음";
