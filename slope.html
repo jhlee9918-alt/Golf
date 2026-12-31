@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>골프 필드 경사 측정기 & 보정 계산기</title>
   <style>
     :root {
@@ -923,6 +926,62 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* 퍼터 탭 전용 테마: 라이각(에메랄드/파랑)과 즉시 구분 (시안/화이트 골프공/코랄 핀 깃발) */
+    body.mode-putter .level-card {
+      background: linear-gradient(180deg, #0d2027 0%, #0e1925 100%);
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+
+    body.mode-putter .bullseye-dial {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.16) 0%, #091d1d 60%, #061214 100%);
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    body.mode-putter .bullseye-ring.r-center {
+      border-color: rgba(251, 113, 133, 0.72);
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    body.mode-putter .bubble-ball:not(.hold) {
+      background: radial-gradient(circle at 34% 30%, #ffffff 0%, #e2e8f0 58%, #94a3b8 100%);
+      box-shadow: 0 0 14px rgba(248, 250, 252, 0.72), inset 0 -2px 4px rgba(15, 23, 42, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+    }
+
+    body.mode-putter .target-dir-btn {
+      border-color: rgba(251, 113, 133, 0.65);
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+    }
+
+    body.mode-putter .target-dir-btn .td-arrow {
+      color: #fb7185;
+    }
+
+    body.mode-putter .dir-label.target-active {
+      color: #fb7185 !important;
+    }
+
+    body.mode-putter .axis-mini-box.active {
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    body.mode-putter .axis-mini-val {
+      color: #7dd3fc;
+    }
+
+    body.mode-putter .floating-hold-btn:not(.hold) {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+    }
+
+    body.mode-putter .result-card {
+      background: linear-gradient(160deg, #102436 0%, #0d1828 100%);
+      border-color: rgba(56, 189, 248, 0.38);
+    }
   </style>
 </head>
 <body>
@@ -1016,10 +1075,10 @@
             <svg id="bullseyeTargetArrow" class="bullseye-target-arrow" viewBox="0 0 184 184" aria-hidden="true">
               <defs>
                 <marker id="targetArrowHead" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
-                  <path d="M0,1 L7,4 L0,7 Z" fill="#38bdf8" />
+                  <path id="targetArrowHeadPath" d="M0,1 L7,4 L0,7 Z" fill="#38bdf8" />
                 </marker>
               </defs>
-              <line x1="92" y1="73" x2="92" y2="16" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" marker-end="url(#targetArrowHead)" />
+              <line id="targetArrowLine" x1="92" y1="73" x2="92" y2="16" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" marker-end="url(#targetArrowHead)" />
             </svg>
             <span id="ringTagMid" class="ring-tag t-5">10°</span>
             <span id="ringTagOuter" class="ring-tag t-15">20°</span>
@@ -1245,6 +1304,8 @@
       targetDirArrow: document.getElementById('targetDirArrow'),
       targetDirText: document.getElementById('targetDirText'),
       bullseyeTargetArrow: document.getElementById('bullseyeTargetArrow'),
+      targetArrowLine: document.getElementById('targetArrowLine'),
+      targetArrowHeadPath: document.getElementById('targetArrowHeadPath'),
       dirTop: document.getElementById('dirTop'),
       dirBottom: document.getElementById('dirBottom'),
       dirLeft: document.getElementById('dirLeft'),
@@ -1337,6 +1398,10 @@
       syncHoldUI();
 
       const isPutter = mode === 'putter';
+      document.body.classList.toggle('mode-putter', isPutter);
+      const arrowColor = isPutter ? '#fb7185' : '#38bdf8';
+      if (el.targetArrowLine) el.targetArrowLine.setAttribute('stroke', arrowColor);
+      if (el.targetArrowHeadPath) el.targetArrowHeadPath.setAttribute('fill', arrowColor);
       el.modePutter.classList.toggle('active', isPutter);
       el.modePutter.setAttribute('aria-selected', isPutter ? 'true' : 'false');
       el.modeLie.classList.toggle('active', !isPutter);
