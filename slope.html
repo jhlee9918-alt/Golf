@@ -200,13 +200,15 @@
 
     .angle-readout {
       width: 100%;
+      min-height: 44px;
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: center;
-      gap: 10px;
+      padding: 0 66px;
     }
 
     .angle-main {
+      display: none !important;
       font-size: 2.3rem;
       font-weight: 900;
       letter-spacing: -0.04em;
@@ -229,11 +231,13 @@
     .angle-meta {
       display: flex;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
+      justify-content: center;
       gap: 2px;
     }
 
     .slope-percent {
+      display: none !important;
       font-size: 0.9rem;
       font-weight: 800;
       color: var(--sky);
@@ -241,22 +245,87 @@
     }
 
     .slope-label {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 1px 7px;
-      border-radius: 6px;
+      font-size: 1.18rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      padding: 7px 16px;
+      border-radius: 999px;
       background: var(--emerald-dim);
       color: var(--emerald-bright);
+      border: 1.5px solid rgba(52, 211, 153, 0.35);
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
     .slope-label.warn {
       background: var(--amber-dim);
       color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.45);
     }
 
     .slope-label.danger {
       background: var(--rose-dim);
       color: var(--rose);
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .slope-label.hold {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border-color: var(--amber);
+    }
+
+    .target-dir-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 5;
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      border-radius: 12px;
+      padding: 5px 8px;
+      min-width: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .target-dir-btn:active {
+      transform: scale(0.94);
+    }
+
+    .target-dir-btn .td-arrow {
+      font-size: 1.05rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #38bdf8;
+    }
+
+    .target-dir-btn .td-text {
+      font-size: 0.62rem;
+      font-weight: 800;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .bullseye-target-arrow {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      transition: transform 0.22s ease;
+    }
+
+    .dir-label.target-active {
+      color: #38bdf8 !important;
+      font-weight: 900;
     }
 
     /* 원형 4방향 버블 레벨 (불스아이 수평계) */
@@ -883,18 +952,23 @@
 
     <!-- 실시간 경사각 & 수평계 카드 -->
     <section class="card level-card">
+      <button type="button" id="btnTargetDir" class="target-dir-btn" aria-label="타깃 방향 변경">
+        <span id="targetDirArrow" class="td-arrow">↑</span>
+        <span id="targetDirText" class="td-text">타깃 위</span>
+      </button>
+
       <div class="angle-readout">
         <div class="angle-main" id="angleDisplay">0.0<span class="angle-unit">°</span></div>
         <div class="angle-meta">
           <div class="slope-percent" id="percentDisplay">0.0%</div>
-          <div class="slope-label" id="slopeBadge">평지 (FLAT)</div>
+          <div class="slope-label" id="slopeBadge">평지</div>
         </div>
       </div>
 
       <!-- 원형 4방향 버블 레벨 게이지 -->
       <div class="bubble-wrap">
         <div class="bullseye-stage">
-          <span id="dirTop" class="dir-label dir-top active-axis">오르막 (+)</span>
+          <span id="dirTop" class="dir-label dir-top active-axis target-active">타깃 ↑<br>오르막 (+)</span>
           <span id="dirLeft" class="dir-label dir-left">슬라이스<br>라이 (-)</span>
           <div class="bullseye-dial" aria-label="4방향 원형 수평계">
             <div class="bullseye-cross-h"></div>
@@ -902,6 +976,14 @@
             <div class="bullseye-ring r-outer"></div>
             <div class="bullseye-ring r-mid"></div>
             <div class="bullseye-ring r-center"></div>
+            <svg id="bullseyeTargetArrow" class="bullseye-target-arrow" viewBox="0 0 184 184" aria-hidden="true">
+              <defs>
+                <marker id="targetArrowHead" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                  <path d="M0,1 L7,4 L0,7 Z" fill="#38bdf8" />
+                </marker>
+              </defs>
+              <line x1="92" y1="73" x2="92" y2="16" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" marker-end="url(#targetArrowHead)" />
+            </svg>
             <span class="ring-tag t-5">10°</span>
             <span class="ring-tag t-15">20°</span>
             <div id="bubbleBall" class="bubble-ball"></div>
@@ -1075,6 +1157,13 @@
 
     const state = {
       mode: 'putter', // 'putter' | 'lie'
+      targetDir: (() => {
+        try {
+          return localStorage.getItem('golf_target_dir_v1') === 'right' ? 'right' : 'top';
+        } catch {
+          return 'top';
+        }
+      })(), // 'top' (12시 ↑) | 'right' (3시 →)
       sensorActive: false,
       sensorReceiving: false,
       sensorFallbackTimer: null,
@@ -1083,6 +1172,8 @@
       rawGamma: 0,
       zeroBeta: 0,
       zeroGamma: 0,
+      screenUp: 0,
+      screenRight: 0,
       elevAngle: 0,
       lieAngle: 0,
       currentAngle: 0, // -20 ~ +20 도 (선택된 모드 보정값)
@@ -1112,6 +1203,10 @@
       angleDisplay: document.getElementById('angleDisplay'),
       percentDisplay: document.getElementById('percentDisplay'),
       slopeBadge: document.getElementById('slopeBadge'),
+      btnTargetDir: document.getElementById('btnTargetDir'),
+      targetDirArrow: document.getElementById('targetDirArrow'),
+      targetDirText: document.getElementById('targetDirText'),
+      bullseyeTargetArrow: document.getElementById('bullseyeTargetArrow'),
       dirTop: document.getElementById('dirTop'),
       dirBottom: document.getElementById('dirBottom'),
       dirLeft: document.getElementById('dirLeft'),
@@ -1220,13 +1315,76 @@
 
       el.diagramTitle.textContent = isPutter ? '그린 퍼팅 라인 & 브레이크' : '복합 라이 에이밍 · 거리 보정';
 
+      syncTargetDirUI();
       if (state.sensorActive) {
         applySensorAngle();
       } else {
-        state.currentAngle = isPutter ? state.elevAngle : state.lieAngle;
+        syncAxesFromScreen();
         el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
         updateUI();
       }
+    }
+
+    function syncTargetDirUI() {
+      const isRight = state.targetDir === 'right';
+      const isPutter = state.mode === 'putter';
+
+      if (el.targetDirArrow) el.targetDirArrow.textContent = isRight ? '→' : '↑';
+      if (el.targetDirText) el.targetDirText.textContent = isRight ? '타깃 우' : '타깃 위';
+      if (el.bullseyeTargetArrow) {
+        el.bullseyeTargetArrow.style.transform = isRight ? 'rotate(90deg)' : 'rotate(0deg)';
+      }
+
+      el.dirTop.classList.toggle('target-active', !isRight);
+      el.dirRight.classList.toggle('target-active', isRight);
+      el.dirLeft.classList.remove('target-active');
+      el.dirBottom.classList.remove('target-active');
+
+      const hookLbl = isPutter ? '우→좌 훅<br>(+)' : '훅라이<br>(+)';
+      const sliceLbl = isPutter ? '좌→우<br>슬라이스 (-)' : '슬라이스<br>라이 (-)';
+      const hookShort = isPutter ? '우→좌 훅 (+)' : '훅라이 (+)';
+      const sliceShort = isPutter ? '좌→우 (-)' : '슬라이스 (-)';
+
+      if (!isRight) {
+        el.dirTop.innerHTML = '타깃 ↑<br>오르막 (+)';
+        el.dirBottom.innerHTML = '내리막 (-)';
+        el.dirLeft.innerHTML = sliceLbl;
+        el.dirRight.innerHTML = hookLbl;
+      } else {
+        el.dirTop.innerHTML = sliceShort;
+        el.dirBottom.innerHTML = hookShort;
+        el.dirLeft.innerHTML = '내리막<br>(-)';
+        el.dirRight.innerHTML = '타깃 →<br>오르막 (+)';
+      }
+    }
+
+    function syncAxesFromScreen() {
+      if (state.targetDir === 'right') {
+        // 타깃이 3시(→): 앞/뒤(오르막+) = 화면 오른쪽, 좌/우(훅라이+) = 화면 아래쪽
+        state.elevAngle = state.screenRight;
+        state.lieAngle = -state.screenUp;
+      } else {
+        // 타깃이 12시(↑): 앞/뒤(오르막+) = 화면 위쪽, 좌/우(훅라이+) = 화면 오른쪽
+        state.elevAngle = state.screenUp;
+        state.lieAngle = state.screenRight;
+      }
+      state.currentAngle = state.mode === 'putter' ? state.elevAngle : state.lieAngle;
+    }
+
+    function toggleTargetDir() {
+      state.targetDir = state.targetDir === 'top' ? 'right' : 'top';
+      try {
+        localStorage.setItem('golf_target_dir_v1', state.targetDir);
+      } catch {}
+      syncTargetDirUI();
+      if (state.sensorActive) {
+        applySensorAngle();
+      } else {
+        syncAxesFromScreen();
+        el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
+        updateUI();
+      }
+      showToast(state.targetDir === 'right' ? '타깃 방향: 오른쪽 (→)' : '타깃 방향: 위쪽 (↑)');
     }
 
     // 센서 이벤트 핸들러
@@ -1249,9 +1407,9 @@
 
     function applySensorAngle() {
       const clamp25 = (v) => Math.max(-25, Math.min(25, v));
-      state.elevAngle = Math.round(clamp25(state.rawBeta - state.zeroBeta) * 2) / 2;
-      state.lieAngle = Math.round(clamp25(-state.rawGamma - state.zeroGamma) * 2) / 2;
-      state.currentAngle = state.mode === 'putter' ? state.elevAngle : state.lieAngle;
+      state.screenUp = Math.round(clamp25(state.rawBeta - state.zeroBeta) * 2) / 2;
+      state.screenRight = Math.round(clamp25(-(state.rawGamma - state.zeroGamma)) * 2) / 2;
+      syncAxesFromScreen();
       el.angleSlider.value = Math.max(-20, Math.min(20, state.currentAngle));
       updateUI();
     }
@@ -1322,12 +1480,12 @@
       el.angleDisplay.innerHTML = `${sign}${deg.toFixed(1)}<span class="angle-unit">°</span>`;
       el.percentDisplay.textContent = `${sign}${slopePct.toFixed(1)}%`;
 
-      // 원형 4방향 버블 레벨 이동 (최대 반경 73px, 20° 기준 클램프)
+      // 원형 4방향 버블 레벨 이동 (물리적으로 기기의 가장 높은 방향, 최대 반경 73px)
       const maxR = 73;
-      const elev = Math.max(-20, Math.min(20, state.elevAngle));
-      const lie = Math.max(-20, Math.min(20, state.lieAngle));
-      let bx = (lie / 20) * maxR;
-      let by = -(elev / 20) * maxR; // 오르막(+) → 위쪽
+      const sUp = Math.max(-20, Math.min(20, state.screenUp));
+      const sRight = Math.max(-20, Math.min(20, state.screenRight));
+      let bx = (sRight / 20) * maxR;
+      let by = -(sUp / 20) * maxR;
       const mag = Math.hypot(bx, by);
       if (mag > maxR) {
         bx = (bx / mag) * maxR;
@@ -1341,12 +1499,12 @@
       el.axisElevVal.textContent = `${eSign}${state.elevAngle.toFixed(1)}°`;
       el.axisLieVal.textContent = `${lSign}${state.lieAngle.toFixed(1)}°`;
 
-      // 배지 및 대표 각도 상태
-      el.slopeBadge.className = 'slope-label';
+      // 상단 1번 표시부: 오르막/내리막 · 슬라이스/훅라이 표기만 간결하게 표시
+      el.slopeBadge.className = 'slope-label' + (state.isHold ? ' hold' : '');
       if (state.mode === 'putter') {
         const totalMag = Math.hypot(state.elevAngle, state.lieAngle);
         if (totalMag < 0.8) {
-          el.slopeBadge.textContent = '그린 평지 (FLAT)';
+          el.slopeBadge.textContent = '평지';
         } else {
           const ud = Math.abs(state.elevAngle) < 0.6 ? '' : (state.elevAngle > 0 ? '오르막' : '내리막');
           const lr = Math.abs(state.lieAngle) < 0.6 ? '' : (state.lieAngle > 0 ? '우→좌 훅' : '좌→우 슬라이스');
@@ -1365,7 +1523,7 @@
         el.percentDisplay.textContent = `${domSign}${domPct.toFixed(1)}%`;
 
         if (totalMag < 1.2) {
-          el.slopeBadge.textContent = '평지 (FLAT)';
+          el.slopeBadge.textContent = '평지';
         } else {
           const ud = absElev < 1.2 ? '' : (state.elevAngle > 0 ? '오르막' : '내리막');
           const lr = absLie < 1.2 ? '' : (state.lieAngle > 0 ? '훅라이' : '슬라이스라이');
@@ -1587,10 +1745,14 @@
     el.modePutter.addEventListener('click', () => setMode('putter'));
     el.modeLie.addEventListener('click', () => setMode('lie'));
     el.btnSensor.addEventListener('click', enableSensor);
+    if (el.btnTargetDir) {
+      el.btnTargetDir.addEventListener('click', toggleTargetDir);
+    }
 
     function syncHoldUI() {
       el.btnHold.classList.toggle('active', state.isHold);
       el.angleDisplay.classList.toggle('hold', state.isHold);
+      el.slopeBadge.classList.toggle('hold', state.isHold);
       el.bubbleBall.classList.toggle('hold', state.isHold);
       el.btnHold.textContent = state.isHold ? '고정 해제 (RESUME)' : '각도 고정 (HOLD)';
       el.floatingHoldBtn.classList.toggle('hold', state.isHold);
@@ -1612,10 +1774,12 @@
     el.btnCalibrate.addEventListener('click', () => {
       if (state.sensorActive) {
         state.zeroBeta = state.rawBeta;
-        state.zeroGamma = -state.rawGamma;
+        state.zeroGamma = state.rawGamma;
         applySensorAngle();
         showToast('현재 위치의 앞/뒤·좌/우가 0°로 설정되었습니다.');
       } else {
+        state.screenUp = 0;
+        state.screenRight = 0;
         state.elevAngle = 0;
         state.lieAngle = 0;
         state.currentAngle = 0;
@@ -1628,6 +1792,8 @@
     el.btnResetAngle.addEventListener('click', () => {
       state.zeroBeta = 0;
       state.zeroGamma = 0;
+      state.screenUp = 0;
+      state.screenRight = 0;
       state.elevAngle = 0;
       state.lieAngle = 0;
       state.currentAngle = 0;
@@ -1639,9 +1805,14 @@
       state.isHold = false;
       syncHoldUI();
       const val = parseFloat(e.target.value);
-      if (state.mode === 'putter') state.elevAngle = val;
-      else state.lieAngle = val;
-      state.currentAngle = val;
+      if (state.mode === 'putter') {
+        if (state.targetDir === 'right') state.screenRight = val;
+        else state.screenUp = val;
+      } else {
+        if (state.targetDir === 'right') state.screenUp = -val;
+        else state.screenRight = val;
+      }
+      syncAxesFromScreen();
       updateUI();
     });
 
