@@ -713,16 +713,19 @@
       font-weight: 900;
       text-align: right;
       border-radius: 8px;
+      padding: 4px 6px;
+      font-variant-numeric: tabular-nums;
       -moz-appearance: textfield;
+    }
+
+    .dist-input::placeholder {
+      color: rgba(148, 163, 184, 0.72);
     }
 
     .dist-input::-webkit-outer-spin-button,
     .dist-input::-webkit-inner-spin-button {
       -webkit-appearance: none;
       margin: 0;
-    }
-      padding: 4px 6px;
-      font-variant-numeric: tabular-nums;
     }
 
     .dist-unit {
@@ -1033,11 +1036,11 @@
       </div>
       <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
         <div class="dist-input-wrap" style="padding: 2px 5px; gap: 2px;">
-          <input type="number" id="puttStepsInput" class="dist-input" style="width: 52px; font-size: 0.98rem; padding: 2px 2px; text-align: right; -moz-appearance: textfield;" min="0.5" max="60" step="0.5" value="6.7" aria-label="퍼팅 걸음 수">
+          <input type="number" id="puttStepsInput" class="dist-input" style="width: 52px; font-size: 0.98rem; padding: 2px 2px; text-align: right; -moz-appearance: textfield;" min="0.5" max="60" step="0.5" value="6.7" placeholder="0" aria-label="퍼팅 걸음 수">
           <span class="dist-unit" style="font-size: 0.7rem; white-space: nowrap;">걸음</span>
         </div>
         <div class="dist-input-wrap" style="padding: 2px 5px; gap: 2px;">
-          <input type="number" id="puttDistInput" class="dist-input" style="width: 52px; font-size: 0.98rem; padding: 2px 2px; text-align: right; -moz-appearance: textfield;" min="0.5" max="40" step="0.1" value="5.0" aria-label="퍼팅 거리(m)">
+          <input type="number" id="puttDistInput" class="dist-input" style="width: 52px; font-size: 0.98rem; padding: 2px 2px; text-align: right; -moz-appearance: textfield;" min="0.5" max="40" step="0.1" value="5.0" placeholder="0" aria-label="퍼팅 거리(m)">
           <span class="dist-unit" style="font-size: 0.72rem;">m</span>
         </div>
       </div>
@@ -1144,7 +1147,7 @@
           <input type="range" id="distSlider" min="30" max="260" step="1" value="142">
         </div>
         <div class="dist-input-wrap">
-          <input type="number" id="distInput" class="dist-input" min="20" max="300" value="142">
+          <input type="number" id="distInput" class="dist-input" min="20" max="300" value="142" placeholder="0" aria-label="목표 핀 거리(m)">
           <span class="dist-unit">m</span>
         </div>
       </div>
@@ -2038,6 +2041,31 @@
         updateCalculations();
       }
     });
+
+    // 입력칸 터치(포커스) 시 기존 값을 비우고 0(placeholder)이 보이게 하여 바로 새 숫자 입력 가능
+    function attachZeroClearOnFocus(inputEl, getRestoreValue) {
+      if (!inputEl) return;
+      inputEl.addEventListener('focus', () => {
+        inputEl.dataset.prevValue = inputEl.value;
+        inputEl.value = '';
+      });
+      inputEl.addEventListener('blur', () => {
+        const raw = inputEl.value.trim();
+        if (raw === '' || isNaN(parseFloat(raw))) {
+          inputEl.value = getRestoreValue();
+        }
+      });
+      inputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') inputEl.blur();
+      });
+    }
+
+    attachZeroClearOnFocus(el.puttStepsInput, () => {
+      const stepM = state.strideCm / 100;
+      return (Math.round((state.puttDist / stepM) * 10) / 10).toFixed(1);
+    });
+    attachZeroClearOnFocus(el.puttDistInput, () => (Math.round(state.puttDist * 10) / 10).toFixed(1));
+    attachZeroClearOnFocus(el.distInput, () => String(state.targetDist));
 
     // 초기화 실행
     renderSpeeds();
