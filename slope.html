@@ -855,15 +855,21 @@
       </div>
     </div>
 
-    <!-- 상단 퍼팅 거리 조절 바 (퍼터용 — 풍향·풍속 클럽 바 위치와 동일) -->
-    <div id="puttTopBar" class="dist-row" style="margin-top: 0; padding: 6px 10px; gap: 10px; border-radius: 12px;">
+    <!-- 상단 퍼팅 거리 조절 바 (퍼터용 — 풍향·풍속 클럽 바 위치와 동일, 걸음 ↔ m 연동) -->
+    <div id="puttTopBar" class="dist-row" style="margin-top: 0; padding: 6px 10px; gap: 8px; border-radius: 12px; flex-wrap: nowrap;">
       <div style="flex: 1; min-width: 0;">
-        <div style="font-size: 11px; font-weight: 700; color: var(--text-sub); margin-bottom: 3px;">퍼팅 거리 (1~25m)</div>
+        <div id="puttDistLabel" style="font-size: 10.5px; font-weight: 700; color: var(--text-sub); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">퍼팅 거리 (보폭 75cm)</div>
         <input type="range" id="puttDistSlider" min="1" max="25" step="0.5" value="5">
       </div>
-      <div class="dist-input-wrap">
-        <input type="number" id="puttDistInput" class="dist-input" style="width: 54px; font-size: 1.15rem; padding: 2px 5px;" min="0.5" max="40" step="0.5" value="5">
-        <span class="dist-unit" style="font-size: 0.8rem;">m</span>
+      <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+        <div class="dist-input-wrap" style="padding: 2px 5px; gap: 2px;">
+          <input type="number" id="puttStepsInput" class="dist-input" style="width: 44px; font-size: 1.05rem; padding: 2px 3px;" min="0.5" max="60" step="0.5" value="6.7" aria-label="퍼팅 걸음 수">
+          <span class="dist-unit" style="font-size: 0.72rem; white-space: nowrap;">걸음</span>
+        </div>
+        <div class="dist-input-wrap" style="padding: 2px 5px; gap: 2px;">
+          <input type="number" id="puttDistInput" class="dist-input" style="width: 46px; font-size: 1.05rem; padding: 2px 3px;" min="0.5" max="40" step="0.1" value="5.0" aria-label="퍼팅 거리(m)">
+          <span class="dist-unit" style="font-size: 0.74rem;">m</span>
+        </div>
       </div>
     </div>
 
@@ -1016,7 +1022,22 @@
       { id: '56', name: 'CLV 56°', short: '56°', dist: 70, loft: 56, lieFactor: 1.75 }
     ];
 
+    function loadActiveProfile() {
+      try {
+        const raw = localStorage.getItem('golf_profiles_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            return parsed.profiles.find(p => p.id === parsed.activeId) || parsed.profiles[0];
+          }
+        }
+      } catch {}
+      return null;
+    }
+
     function loadMyBag() {
+      const prof = loadActiveProfile();
+      if (prof && Array.isArray(prof.clubs) && prof.clubs.length > 0) return prof.clubs;
       try {
         const raw = localStorage.getItem('golf_my_bag_v1');
         if (raw) {
@@ -1025,6 +1046,12 @@
         }
       } catch {}
       return DEFAULT_CLUBS.map(c => ({ ...c }));
+    }
+
+    function loadStrideCm() {
+      const prof = loadActiveProfile();
+      const val = Number(prof ? prof.strideCm : localStorage.getItem('golf_stride_cm_v1'));
+      return [65, 70, 75, 80, 85, 90, 95].includes(val) ? val : 75;
     }
 
     let CLUBS = loadMyBag();
@@ -1054,7 +1081,8 @@
       selectedClubId: '7I',
       targetDist: 142,
       greenSpeed: 2.4,
-      puttDist: 5
+      puttDist: 5,
+      strideCm: loadStrideCm()
     };
 
     // DOM 참조
@@ -1065,6 +1093,8 @@
       modeLie: document.getElementById('modeLie'),
       putterCard: document.getElementById('putterCard'),
       puttTopBar: document.getElementById('puttTopBar'),
+      puttDistLabel: document.getElementById('puttDistLabel'),
+      puttStepsInput: document.getElementById('puttStepsInput'),
       clubTopBar: document.getElementById('clubTopBar'),
       clubCard: document.getElementById('clubCard'),
       speedGrid: document.getElementById('speedGrid'),
@@ -1367,10 +1397,12 @@
         const aimDir = state.lieAngle > 0 ? '우측' : '좌측';
         const curveDesc = state.lieAngle > 0 ? '우→좌 훅 라인' : '좌→우 슬라이스 라인';
 
+        const playSteps = playDist / (state.strideCm / 100);
+        const actualSteps = pd / (state.strideCm / 100);
         el.metric1Label.textContent = '퍼팅 체감 거리';
         el.metric1Value.textContent = `${playDist.toFixed(1)}m`;
         el.metric1Value.className = 'metric-value emerald';
-        el.metric1Sub.textContent = `경사 ${elevPct >= 0 ? '+' : ''}${elevPct.toFixed(1)}% · 실제 ${pd}m (${delta >= 0 ? '+' : ''}${delta.toFixed(1)}m)`;
+        el.metric1Sub.textContent = `체감 ${playSteps.toFixed(1)}걸음 · 실제 ${pd.toFixed(1)}m (${actualSteps.toFixed(1)}걸음)`;
 
         el.metric2Label.textContent = absSidePct < 0.4 ? '브레이크 조준' : `홀컵 ${aimDir} 조준`;
         el.metric2Value.textContent = absSidePct < 0.4 ? '직선' : `${cups.toFixed(1)}컵`;
@@ -1605,9 +1637,25 @@
       updateUI();
     });
 
+    function syncPuttInputs(source) {
+      const stepM = state.strideCm / 100;
+      if (el.puttDistLabel) {
+        el.puttDistLabel.textContent = `퍼팅 거리 (보폭 ${state.strideCm}cm)`;
+      }
+      if (source !== 'slider') {
+        el.puttDistSlider.value = Math.min(25, Math.max(1, state.puttDist));
+      }
+      if (source !== 'dist') {
+        el.puttDistInput.value = (Math.round(state.puttDist * 10) / 10).toFixed(1);
+      }
+      if (source !== 'steps' && el.puttStepsInput) {
+        el.puttStepsInput.value = (Math.round((state.puttDist / stepM) * 10) / 10).toFixed(1);
+      }
+    }
+
     el.puttDistSlider.addEventListener('input', (e) => {
       state.puttDist = parseFloat(e.target.value);
-      el.puttDistInput.value = state.puttDist;
+      syncPuttInputs('slider');
       updateCalculations();
     });
 
@@ -1615,10 +1663,24 @@
       const val = parseFloat(e.target.value);
       if (!isNaN(val) && val >= 0.5 && val <= 40) {
         state.puttDist = val;
-        el.puttDistSlider.value = Math.min(25, Math.max(1, val));
+        syncPuttInputs('dist');
         updateCalculations();
       }
     });
+
+    if (el.puttStepsInput) {
+      el.puttStepsInput.addEventListener('input', (e) => {
+        const steps = parseFloat(e.target.value);
+        if (!isNaN(steps) && steps >= 0.5 && steps <= 60) {
+          const dist = Math.min(40, Math.max(0.5, steps * (state.strideCm / 100)));
+          state.puttDist = Math.round(dist * 10) / 10;
+          syncPuttInputs('steps');
+          updateCalculations();
+        }
+      });
+    }
+
+    syncPuttInputs('init');
 
     el.distSlider.addEventListener('input', (e) => {
       state.targetDist = parseInt(e.target.value, 10);
@@ -1666,10 +1728,12 @@
         if (!state.sensorReceiving) enableSensor(true);
       } else if (e.data && e.data.type === 'myBagUpdated') {
         CLUBS = loadMyBag();
+        state.strideCm = loadStrideCm();
         if (!CLUBS.find(c => c.id === state.selectedClubId)) {
           state.selectedClubId = CLUBS[0].id;
           state.targetDist = CLUBS[0].dist;
         }
+        syncPuttInputs('stride');
         renderClubs();
         updateCalculations();
       }

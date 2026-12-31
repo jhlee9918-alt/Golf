@@ -767,6 +767,16 @@
 
     function loadMyBag() {
       try {
+        const pRaw = localStorage.getItem("golf_profiles_v1");
+        if (pRaw) {
+          const parsed = JSON.parse(pRaw);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            const active = parsed.profiles.find(p => p.id === parsed.activeId) || parsed.profiles[0];
+            if (active && Array.isArray(active.clubs) && active.clubs.length > 0) return active.clubs;
+          }
+        }
+      } catch {}
+      try {
         const raw = localStorage.getItem("golf_my_bag_v1");
         if (raw) {
           const parsed = JSON.parse(raw);

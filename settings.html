@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>환경 설정 · MY BAG 클럽 관리</title>
+  <title>환경 설정 · 사용자 및 MY BAG 관리</title>
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -73,6 +73,7 @@
       font-size: 11px;
       color: var(--text-sub);
       font-weight: 600;
+      line-height: 1.35;
     }
 
     .reset-btn {
@@ -85,9 +86,114 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .reset-btn:active { transform: scale(0.96); }
+    .reset-btn.danger {
+      border-color: rgba(239, 68, 68, 0.32);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .reset-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .reset-btn:active:not(:disabled) { transform: scale(0.96); }
+
+    /* 사용자 칩 목록 */
+    .profile-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .profile-chip {
+      border: 1px solid #26354f;
+      background: var(--card-inner);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .profile-chip .p-stride {
+      font-size: 0.68rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .profile-chip.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: var(--emerald-bright);
+      color: #022c22;
+      font-weight: 800;
+    }
+
+    .profile-chip.active .p-stride {
+      color: #064e3b;
+    }
+
+    .profile-add-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 68px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .profile-edit-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* 한 걸음 간격 선택 7칸 */
+    .stride-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .stride-btn {
+      border: 1px solid #26354f;
+      background: var(--card-inner);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 8px 2px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .stride-btn span {
+      font-size: 0.6rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .stride-btn.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: var(--emerald-bright);
+      color: #022c22;
+    }
+
+    .stride-btn.active span {
+      color: #064e3b;
+    }
 
     .add-row {
       display: grid;
@@ -98,12 +204,12 @@
 
     .inp {
       width: 100%;
-      height: 40px;
+      height: 38px;
       border-radius: 10px;
       border: 1px solid #2b3a55;
       background: var(--card-inner);
       color: var(--text-main);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       padding: 0 10px;
       outline: none;
@@ -120,15 +226,16 @@
     }
 
     .add-btn {
-      height: 40px;
+      height: 38px;
       border-radius: 10px;
       border: none;
       background: linear-gradient(135deg, #10b981, #059669);
       color: #022c22;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      padding: 0 10px;
     }
 
     .add-btn:active { transform: scale(0.97); }
@@ -136,7 +243,7 @@
     .club-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .club-row {
@@ -147,7 +254,7 @@
       background: var(--card-inner);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 8px;
+      padding: 7px 8px;
       min-width: 0;
     }
 
@@ -159,7 +266,7 @@
       border: 1px solid #243249;
       background: #101a2e;
       color: var(--text-main);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 800;
       padding: 0 9px;
       outline: none;
@@ -204,7 +311,7 @@
       border: 1px solid #243249;
       background: #101a2e;
       color: var(--emerald-bright);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 800;
       text-align: right;
       padding: 0 6px;
@@ -239,13 +346,13 @@
     .del-btn:active { transform: scale(0.94); }
 
     .hint {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       color: var(--text-sub);
       line-height: 1.45;
       background: rgba(16, 185, 129, 0.08);
       border-left: 3px solid var(--emerald);
       border-radius: 0 8px 8px 0;
-      padding: 8px 10px;
+      padding: 7px 10px;
     }
 
     .toast {
@@ -275,11 +382,44 @@
 </head>
 <body>
   <div class="wrap">
+    <!-- 1. 사용자 등록 및 전환 -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="title">사용자 선택 · 등록 (<span id="profileCount">1</span>명)</div>
+          <div class="sub">사용자를 바꾸면 클럽 비거리와 퍼팅 보폭이 함께 바뀝니다.</div>
+        </div>
+      </div>
+      <div id="profileChips" class="profile-chips"></div>
+      <div class="profile-edit-row">
+        <input type="text" id="activeNameInput" class="inp" maxlength="12" placeholder="현재 사용자 이름">
+        <button type="button" id="renameProfileBtn" class="reset-btn">이름 저장</button>
+        <button type="button" id="deleteProfileBtn" class="reset-btn danger">삭제</button>
+      </div>
+      <div class="profile-add-row">
+        <input type="text" id="newProfileName" class="inp" maxlength="12" placeholder="새 사용자 이름 (예: 동반자 A)">
+        <button type="button" id="addProfileBtn" class="add-btn">추가</button>
+      </div>
+    </section>
+
+    <!-- 2. 한 걸음(보폭) 간격 설정 -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <div class="title">한 걸음 간격 (<span id="strideOwnerLabel">나 (기본)</span>)</div>
+          <div class="sub">퍼터 탭의 걸음 수 ↔ 거리(m) 변환에 바로 연동됩니다.</div>
+        </div>
+        <div class="sub" id="stridePreview" style="color: var(--emerald-bright); font-weight: 800; white-space: nowrap;">10걸음 = 7.5m</div>
+      </div>
+      <div id="strideGrid" class="stride-grid"></div>
+    </section>
+
+    <!-- 3. 클럽 추가 -->
     <section class="card">
       <div class="card-head">
         <div>
           <div class="title">클럽 추가</div>
-          <div class="sub">새 클럽을 넣으면 풍향·라이각 탭에 바로 반영됩니다.</div>
+          <div class="sub">현재 선택된 사용자의 MY BAG에 새 클럽을 추가합니다.</div>
         </div>
       </div>
       <div class="add-row">
@@ -289,17 +429,18 @@
       </div>
     </section>
 
+    <!-- 4. MY BAG 클럽 비거리 관리 -->
     <section class="card">
       <div class="card-head">
         <div>
-          <div class="title">MY BAG 클럽 비거리 관리 (<span id="clubCount">12</span>개)</div>
+          <div class="title"><span id="bagOwnerLabel">나 (기본)</span> · MY BAG (<span id="clubCount">12</span>개)</div>
           <div class="sub">수정 즉시 자동 저장되며 거리순으로 자동 정렬됩니다.</div>
         </div>
         <button type="button" id="resetBagBtn" class="reset-btn">기본값 복원</button>
       </div>
       <div id="clubList" class="club-list"></div>
       <div class="hint">
-        휴대폰 브라우저에 자동 저장되어 앱을 껐다 켜도 유지됩니다. 풍향·풍속 탭과 좌/우 라이각 탭에서 바로 바뀐 클럽·비거리를 쓸 수 있어요.
+        모든 사용자·클럽·보폭 설정은 이 휴대폰 브라우저에만 저장되며 앱을 껐다 켜도 유지됩니다. 풍향·라이각·퍼터 탭에 바로 반영돼요.
       </div>
     </section>
   </div>
@@ -307,7 +448,10 @@
   <div id="toast" class="toast">저장되었어요</div>
 
   <script>
-    const STORAGE_KEY = 'golf_my_bag_v1';
+    const LEGACY_BAG_KEY = 'golf_my_bag_v1';
+    const LEGACY_STRIDE_KEY = 'golf_stride_cm_v1';
+    const PROFILES_KEY = 'golf_profiles_v1';
+    const STRIDE_OPTIONS = [65, 70, 75, 80, 85, 90, 95];
 
     const DEFAULT_CLUBS = [
       { id: 'DR', name: 'Qi4d DR', short: 'DR', dist: 225, loft: 10.5, lieFactor: 0.45 },
@@ -324,28 +468,78 @@
       { id: '56', name: 'CLV 56°', short: '56°', dist: 70, loft: 56, lieFactor: 1.75 }
     ];
 
+    function cloneClubs(list) {
+      return list.map(c => ({ ...c }));
+    }
+
+    function normalizeStride(val) {
+      const n = Number(val);
+      return STRIDE_OPTIONS.includes(n) ? n : 75;
+    }
+
     function estimateClubMeta(dist) {
-      // 거리 기준 대략적 로프트/라이 보정 계수 추정
       const clamped = Math.max(50, Math.min(260, dist));
-      const t = (225 - clamped) / 155; // DR=0 .. 56°=1
+      const t = (225 - clamped) / 155;
       const loft = Math.round(Math.max(9, Math.min(62, 10.5 + t * 46)) * 2) / 2;
       const lieFactor = Math.round(Math.max(0.4, Math.min(1.9, 0.45 + t * 1.3)) * 100) / 100;
       return { loft, lieFactor };
     }
 
-    function loadBag() {
+    function loadLegacyBag() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(LEGACY_BAG_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
       } catch {}
-      return DEFAULT_CLUBS.map(c => ({ ...c }));
+      return cloneClubs(DEFAULT_CLUBS);
     }
 
-    let clubs = loadBag();
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(PROFILES_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
+            parsed.profiles.forEach(p => {
+              p.strideCm = normalizeStride(p.strideCm);
+              if (!Array.isArray(p.clubs) || p.clubs.length === 0) {
+                p.clubs = cloneClubs(DEFAULT_CLUBS);
+              }
+            });
+            if (!parsed.profiles.some(p => p.id === parsed.activeId)) {
+              parsed.activeId = parsed.profiles[0].id;
+            }
+            return parsed;
+          }
+        }
+      } catch {}
+
+      // 기존 단일 MY BAG 데이터가 있으면 첫 번째 기본 사용자로 그대로 승계
+      const initial = {
+        activeId: 'u_default',
+        profiles: [
+          {
+            id: 'u_default',
+            name: '나 (기본)',
+            strideCm: normalizeStride(localStorage.getItem(LEGACY_STRIDE_KEY)),
+            clubs: loadLegacyBag()
+          }
+        ]
+      };
+      try {
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(initial));
+      } catch {}
+      return initial;
+    }
+
+    let store = loadStore();
     let toastTimer = null;
+
+    function getActiveProfile() {
+      return store.profiles.find(p => p.id === store.activeId) || store.profiles[0];
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -355,19 +549,78 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
     }
 
-    function saveBag(msg) {
-      clubs.sort((a, b) => b.dist - a.dist);
+    function saveStore(msg) {
+      const active = getActiveProfile();
+      active.clubs.sort((a, b) => b.dist - a.dist);
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(clubs));
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(store));
+        localStorage.setItem(LEGACY_BAG_KEY, JSON.stringify(active.clubs));
+        localStorage.setItem(LEGACY_STRIDE_KEY, String(active.strideCm));
       } catch {}
       if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'myBagUpdated' }, location.origin);
+        window.parent.postMessage({
+          type: 'myBagUpdated',
+          activeId: active.id,
+          activeName: active.name,
+          strideCm: active.strideCm
+        }, location.origin);
       }
-      renderList();
+      renderAll();
       if (msg) showToast(msg);
     }
 
+    function renderProfiles() {
+      const active = getActiveProfile();
+      document.getElementById('profileCount').textContent = store.profiles.length;
+      const wrap = document.getElementById('profileChips');
+      wrap.innerHTML = store.profiles.map(p => `
+        <button type="button" class="profile-chip ${p.id === active.id ? 'active' : ''}" data-pid="${p.id}">
+          <span>${String(p.name).replace(/</g, '&lt;')}</span>
+          <span class="p-stride">${p.strideCm}cm</span>
+        </button>
+      `).join('');
+
+      wrap.querySelectorAll('.profile-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pid = btn.dataset.pid;
+          if (pid === store.activeId) return;
+          store.activeId = pid;
+          const next = getActiveProfile();
+          saveStore(`${next.name} 설정을 불러왔어요`);
+        });
+      });
+
+      document.getElementById('activeNameInput').value = active.name;
+      document.getElementById('deleteProfileBtn').disabled = store.profiles.length <= 1;
+      document.getElementById('strideOwnerLabel').textContent = active.name;
+      document.getElementById('bagOwnerLabel').textContent = active.name;
+    }
+
+    function renderStrides() {
+      const active = getActiveProfile();
+      const grid = document.getElementById('strideGrid');
+      grid.innerHTML = STRIDE_OPTIONS.map(cm => `
+        <button type="button" class="stride-btn ${active.strideCm === cm ? 'active' : ''}" data-cm="${cm}">
+          ${cm}
+          <span>cm</span>
+        </button>
+      `).join('');
+
+      document.getElementById('stridePreview').textContent = `10걸음 = ${(active.strideCm * 10 / 100).toFixed(1)}m`;
+
+      grid.querySelectorAll('.stride-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cm = Number(btn.dataset.cm);
+          if (active.strideCm === cm) return;
+          active.strideCm = cm;
+          saveStore(`${active.name} 한 걸음 ${cm}cm로 설정했어요`);
+        });
+      });
+    }
+
     function renderList() {
+      const active = getActiveProfile();
+      const clubs = active.clubs;
       const list = document.getElementById('clubList');
       document.getElementById('clubCount').textContent = clubs.length;
       list.innerHTML = clubs.map((c, idx) => `
@@ -395,7 +648,7 @@
           if (!val) { nameInp.value = clubs[idx].short; return; }
           clubs[idx].short = val;
           clubs[idx].name = val;
-          saveBag(`${val} 이름이 저장됐어요`);
+          saveStore(`${val} 이름이 저장됐어요`);
         });
 
         distInp.addEventListener('change', () => {
@@ -404,17 +657,17 @@
           const meta = estimateClubMeta(val);
           if (!clubs[idx].loft) clubs[idx].loft = meta.loft;
           if (!clubs[idx].lieFactor) clubs[idx].lieFactor = meta.lieFactor;
-          saveBag(`${clubs[idx].short} ${val}m로 저장됐어요`);
+          saveStore(`${clubs[idx].short} ${val}m로 저장됐어요`);
         });
 
         row.querySelector('[data-act="minus"]').addEventListener('click', () => {
           clubs[idx].dist = Math.max(10, clubs[idx].dist - 1);
-          saveBag(`${clubs[idx].short} ${clubs[idx].dist}m`);
+          saveStore(`${clubs[idx].short} ${clubs[idx].dist}m`);
         });
 
         row.querySelector('[data-act="plus"]').addEventListener('click', () => {
           clubs[idx].dist = Math.min(350, clubs[idx].dist + 1);
-          saveBag(`${clubs[idx].short} ${clubs[idx].dist}m`);
+          saveStore(`${clubs[idx].short} ${clubs[idx].dist}m`);
         });
 
         row.querySelector('[data-act="del"]').addEventListener('click', () => {
@@ -424,10 +677,53 @@
           }
           const removed = clubs[idx].short;
           clubs.splice(idx, 1);
-          saveBag(`${removed} 삭제됐어요`);
+          saveStore(`${removed} 삭제됐어요`);
         });
       });
     }
+
+    function renderAll() {
+      renderProfiles();
+      renderStrides();
+      renderList();
+    }
+
+    document.getElementById('addProfileBtn').addEventListener('click', () => {
+      const inp = document.getElementById('newProfileName');
+      const name = inp.value.trim();
+      if (!name) { showToast('사용자 이름을 입력해 주세요'); inp.focus(); return; }
+      const current = getActiveProfile();
+      const newProfile = {
+        id: `u_${Date.now().toString(36)}`,
+        name,
+        strideCm: current.strideCm,
+        clubs: cloneClubs(current.clubs)
+      };
+      store.profiles.push(newProfile);
+      store.activeId = newProfile.id;
+      inp.value = '';
+      saveStore(`${name}님 설정을 추가했어요`);
+    });
+
+    document.getElementById('renameProfileBtn').addEventListener('click', () => {
+      const active = getActiveProfile();
+      const val = document.getElementById('activeNameInput').value.trim();
+      if (!val) { showToast('이름을 입력해 주세요'); return; }
+      active.name = val;
+      saveStore(`이름을 "${val}"(으)로 바꿨어요`);
+    });
+
+    document.getElementById('deleteProfileBtn').addEventListener('click', () => {
+      if (store.profiles.length <= 1) {
+        showToast('최소 1명의 사용자는 남겨 둬야 해요');
+        return;
+      }
+      const active = getActiveProfile();
+      if (!confirm(`"${active.name}" 사용자를 삭제할까요?`)) return;
+      store.profiles = store.profiles.filter(p => p.id !== active.id);
+      store.activeId = store.profiles[0].id;
+      saveStore(`"${active.name}" 삭제됐어요`);
+    });
 
     document.getElementById('addClubBtn').addEventListener('click', () => {
       const nameEl = document.getElementById('newClubName');
@@ -437,7 +733,7 @@
       if (!short) { showToast('클럽 이름을 입력해 주세요'); nameEl.focus(); return; }
       if (!dist || dist < 10 || dist > 350) { showToast('비거리(10~350m)를 입력해 주세요'); distEl.focus(); return; }
       const meta = estimateClubMeta(dist);
-      clubs.push({
+      getActiveProfile().clubs.push({
         id: `C_${Date.now().toString(36)}`,
         name: short,
         short,
@@ -447,16 +743,17 @@
       });
       nameEl.value = '';
       distEl.value = '';
-      saveBag(`${short} (${dist}m) 추가됐어요`);
+      saveStore(`${short} (${dist}m) 추가됐어요`);
     });
 
     document.getElementById('resetBagBtn').addEventListener('click', () => {
-      if (!confirm('기본 12개 클럽과 비거리로 되돌릴까요?')) return;
-      clubs = DEFAULT_CLUBS.map(c => ({ ...c }));
-      saveBag('기본 12개 클럽으로 복원됐어요');
+      const active = getActiveProfile();
+      if (!confirm(`${active.name}의 클럽을 기본 12개로 되돌릴까요?`)) return;
+      active.clubs = cloneClubs(DEFAULT_CLUBS);
+      saveStore(`${active.name} 기본 12개 클럽으로 복원됐어요`);
     });
 
-    renderList();
+    renderAll();
   </script>
 </body>
 </html>
