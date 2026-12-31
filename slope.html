@@ -1614,20 +1614,22 @@
         el.metric2Sub.textContent = absSidePct < 0.4 ? '좌/우 경사 거의 없음' : `약 ${Math.round(breakCm)}cm · ${curveDesc}`;
 
         if (el.aimTopHint) {
-          const stepDiff = Math.abs(playSteps - actualSteps);
+          const fmtHalf = (v) => (v % 1 === 0 ? v.toFixed(0) : v.toFixed(1));
+          const stepRounded = Math.round(Math.abs(playSteps - actualSteps) * 2) / 2;
+          const cupsRounded = Math.round(cups * 2) / 2;
           const hintParts = [];
-          if (Math.abs(elevPct) >= 0.4 && stepDiff >= 0.1) {
-            hintParts.push(`${stepDiff.toFixed(1)}걸음 ${elevPct > 0 ? '길게' : '짧게'}`);
+          if (Math.abs(elevPct) >= 0.4 && stepRounded >= 0.5) {
+            hintParts.push(`${fmtHalf(stepRounded)}걸음 ${elevPct > 0 ? '길게' : '짧게'}`);
           }
-          if (absSidePct >= 0.4) {
-            hintParts.push(`${aimDir} ${cups.toFixed(1)}컵`);
+          if (absSidePct >= 0.4 && cupsRounded >= 0.5) {
+            hintParts.push(`${aimDir} ${fmtHalf(cupsRounded)}컵`);
           }
           if (!hintParts.length) {
             el.aimTopHint.textContent = '직선';
             el.aimTopHint.className = 'aim-top-hint flat';
           } else {
             el.aimTopHint.textContent = hintParts.join(' · ');
-            el.aimTopHint.className = (cups >= 3 || Math.abs(elevPct) >= 5) ? 'aim-top-hint amber' : 'aim-top-hint';
+            el.aimTopHint.className = (cupsRounded >= 3 || Math.abs(elevPct) >= 5) ? 'aim-top-hint amber' : 'aim-top-hint';
           }
         }
 
@@ -1685,11 +1687,12 @@
         el.metric1Sub.textContent = absCurve < 1.0 ? '평지 라이 (구질 직선)' : shotShape;
 
         if (el.aimTopHint) {
-          if (absCurve < 1.0) {
+          const aimRounded = Math.round(aimOffset);
+          if (absCurve < 1.0 || aimRounded < 1) {
             el.aimTopHint.textContent = '정중앙';
             el.aimTopHint.className = 'aim-top-hint flat';
           } else {
-            el.aimTopHint.textContent = `${direction} ${aimOffset.toFixed(1)}m`;
+            el.aimTopHint.textContent = `${direction} ${aimRounded}m`;
             el.aimTopHint.className = absCurve >= 5 ? 'aim-top-hint amber' : 'aim-top-hint';
           }
         }
