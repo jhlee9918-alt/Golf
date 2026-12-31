@@ -607,6 +607,14 @@
       font-weight: 900;
       text-align: right;
       border-radius: 8px;
+      -moz-appearance: textfield;
+    }
+
+    .dist-input::-webkit-outer-spin-button,
+    .dist-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
       padding: 4px 6px;
       font-variant-numeric: tabular-nums;
     }
@@ -856,19 +864,19 @@
     </div>
 
     <!-- 상단 퍼팅 거리 조절 바 (퍼터용 — 풍향·풍속 클럽 바 위치와 동일, 걸음 ↔ m 연동) -->
-    <div id="puttTopBar" class="dist-row" style="margin-top: 0; padding: 6px 10px; gap: 8px; border-radius: 12px; flex-wrap: nowrap;">
-      <div style="flex: 1; min-width: 0;">
+    <div id="puttTopBar" class="dist-row" style="margin-top: 0; padding: 6px 9px; gap: 7px; border-radius: 12px; flex-wrap: nowrap;">
+      <div style="flex: 1; min-width: 72px;">
         <div id="puttDistLabel" style="font-size: 10.5px; font-weight: 700; color: var(--text-sub); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">퍼팅 거리 (보폭 75cm)</div>
         <input type="range" id="puttDistSlider" min="1" max="25" step="0.5" value="5">
       </div>
-      <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+      <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
         <div class="dist-input-wrap" style="padding: 2px 5px; gap: 2px;">
-          <input type="number" id="puttStepsInput" class="dist-input" style="width: 44px; font-size: 1.05rem; padding: 2px 3px;" min="0.5" max="60" step="0.5" value="6.7" aria-label="퍼팅 걸음 수">
-          <span class="dist-unit" style="font-size: 0.72rem; white-space: nowrap;">걸음</span>
+          <input type="number" id="puttStepsInput" class="dist-input" style="width: 52px; font-size: 0.98rem; padding: 2px 2px; text-align: right; -moz-appearance: textfield;" min="0.5" max="60" step="0.5" value="6.7" aria-label="퍼팅 걸음 수">
+          <span class="dist-unit" style="font-size: 0.7rem; white-space: nowrap;">걸음</span>
         </div>
         <div class="dist-input-wrap" style="padding: 2px 5px; gap: 2px;">
-          <input type="number" id="puttDistInput" class="dist-input" style="width: 46px; font-size: 1.05rem; padding: 2px 3px;" min="0.5" max="40" step="0.1" value="5.0" aria-label="퍼팅 거리(m)">
-          <span class="dist-unit" style="font-size: 0.74rem;">m</span>
+          <input type="number" id="puttDistInput" class="dist-input" style="width: 52px; font-size: 0.98rem; padding: 2px 2px; text-align: right; -moz-appearance: textfield;" min="0.5" max="40" step="0.1" value="5.0" aria-label="퍼팅 거리(m)">
+          <span class="dist-unit" style="font-size: 0.72rem;">m</span>
         </div>
       </div>
     </div>

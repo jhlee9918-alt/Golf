@@ -305,18 +305,25 @@
     }
 
     .dist-num-inp {
-      width: 54px;
+      width: 62px;
       height: 36px;
       border-radius: 8px;
       border: 1px solid #243249;
       background: #101a2e;
       color: var(--emerald-bright);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 800;
       text-align: right;
       padding: 0 6px;
       font-variant-numeric: tabular-nums;
       outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .dist-num-inp::-webkit-outer-spin-button,
+    .dist-num-inp::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
 
     .dist-num-inp:focus { border-color: var(--emerald-bright); }
