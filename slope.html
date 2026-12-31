@@ -2015,6 +2015,42 @@
         updateCalculations();
       }
     });
+
+    // 좌우 터치 스와이프로 상위 통합 앱 탭 전환 (슬라이더·가로 스크롤 영역 제외)
+    (function setupParentTabSwipe() {
+      if (window.parent === window) return;
+      let sx = 0, sy = 0, st = 0, active = false;
+      const shouldIgnore = (target) => {
+        if (!target || !target.closest) return false;
+        if (target.closest('input, select, textarea, .club-grid')) return true;
+        let cur = target;
+        while (cur && cur !== document.body) {
+          if (cur.scrollWidth > cur.clientWidth + 4) {
+            const ov = getComputedStyle(cur).overflowX;
+            if (ov === 'auto' || ov === 'scroll') return true;
+          }
+          cur = cur.parentElement;
+        }
+        return false;
+      };
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || shouldIgnore(e.target)) { active = false; return; }
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        st = Date.now();
+        active = true;
+      }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        if (!active || !e.changedTouches.length) return;
+        active = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Date.now() - st > 600) return;
+        if (Math.abs(dx) >= 65 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+          window.parent.postMessage({ type: 'swipeTab', dir: dx < 0 ? 'next' : 'prev' }, location.origin);
+        }
+      }, { passive: true });
+    })();
   </script>
 </body>
 </html>

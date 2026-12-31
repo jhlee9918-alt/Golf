@@ -127,21 +127,21 @@
       <iframe
         id="frameWind"
         class="tool-frame"
-        src="compass.html?v=20261231i"
+        src="compass.html?v=20261231j"
         title="골프 풍향·풍속 나침반"
         allow="geolocation; accelerometer; gyroscope; magnetometer"
       ></iframe>
       <iframe
         id="frameSlope"
         class="tool-frame hidden"
-        data-src="slope.html?embed=1&v=20261231h"
+        data-src="slope.html?embed=1&v=20261231j"
         title="골프 퍼터 및 좌/우 라이각 측정기"
         allow="geolocation; accelerometer; gyroscope; magnetometer"
       ></iframe>
       <iframe
         id="frameSettings"
         class="tool-frame hidden"
-        data-src="settings.html?v=20261231b"
+        data-src="settings.html?v=20261231j"
         title="환경 설정 및 MY BAG 클럽 관리"
       ></iframe>
     </main>
@@ -169,15 +169,29 @@
       }
     }
 
+    const TAB_ORDER = ['wind', 'lie', 'putter', 'settings'];
+    let currentTab = 'wind';
+
+    function stepTab(dir) {
+      const idx = TAB_ORDER.indexOf(currentTab);
+      const nextIdx = dir === 'next' ? idx + 1 : idx - 1;
+      if (nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
+        activateTab(TAB_ORDER[nextIdx]);
+      }
+    }
+
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin) return;
       if (e.data && e.data.type === 'myBagUpdated') {
         broadcastBagUpdated();
+      } else if (e.data && e.data.type === 'swipeTab' && (e.data.dir === 'next' || e.data.dir === 'prev')) {
+        stepTab(e.data.dir);
       }
     });
 
     function activateTab(tab) {
       if (tab !== 'wind' && tab !== 'putter' && tab !== 'lie' && tab !== 'settings') tab = 'wind';
+      currentTab = tab;
 
       buttons.forEach(btn => {
         const isActive = btn.dataset.tab === tab;
@@ -216,6 +230,30 @@
     buttons.forEach(btn => {
       btn.addEventListener('click', () => activateTab(btn.dataset.tab));
     });
+
+    // 상단 메뉴 바 좌우 터치 스와이프로 탭 전환
+    (function setupTabBarSwipe() {
+      const tabBar = document.querySelector('.tab-bar');
+      if (!tabBar) return;
+      let sx = 0, sy = 0, st = 0, active = false;
+      tabBar.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        st = Date.now();
+        active = true;
+      }, { passive: true });
+      tabBar.addEventListener('touchend', (e) => {
+        if (!active || !e.changedTouches.length) return;
+        active = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Date.now() - st > 700) return;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepTab(dx < 0 ? 'next' : 'prev');
+        }
+      }, { passive: true });
+    })();
 
     const initHash = location.hash.replace('#', '');
     activateTab(['wind', 'putter', 'lie', 'settings'].includes(initHash) ? initHash : 'wind');
