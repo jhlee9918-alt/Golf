@@ -1701,11 +1701,11 @@
 
         if (el.aimTopHint) {
           const fmtHalf = (v) => (v % 1 === 0 ? v.toFixed(0) : v.toFixed(1));
-          const stepRounded = Math.round(Math.abs(playSteps - actualSteps) * 2) / 2;
+          const distDiffRounded = Math.round(Math.abs(playDist - pd) * 2) / 2;
           const cupsRounded = Math.round(cups * 2) / 2;
           const hintParts = [];
-          if (Math.abs(elevPct) >= 0.4 && stepRounded >= 0.5) {
-            hintParts.push(`${fmtHalf(stepRounded)}걸음 ${elevPct > 0 ? '길게' : '짧게'}`);
+          if (Math.abs(elevPct) >= 0.4 && distDiffRounded >= 0.5) {
+            hintParts.push(`${fmtHalf(distDiffRounded)}m ${elevPct > 0 ? '길게' : '짧게'}`);
           }
           if (absSidePct >= 0.4 && cupsRounded >= 0.5) {
             hintParts.push(`${aimDir} ${fmtHalf(cupsRounded)}컵`);
