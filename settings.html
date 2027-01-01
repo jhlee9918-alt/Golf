@@ -639,7 +639,7 @@
           <div class="dist-ctrl">
             <button type="button" class="step-btn" data-act="minus" aria-label="거리 줄이기">−</button>
             <div class="dist-val-wrap">
-              <input type="number" class="dist-num-inp" min="10" max="350" step="1" value="${c.dist}" aria-label="평균 비거리">
+              <input type="number" inputmode="numeric" class="dist-num-inp" min="10" max="350" step="1" placeholder="0" value="${c.dist}" aria-label="평균 비거리">
               <span class="unit">m</span>
             </div>
             <button type="button" class="step-btn" data-act="plus" aria-label="거리 늘리기">+</button>
@@ -659,6 +659,21 @@
           clubs[idx].short = val;
           clubs[idx].name = val;
           saveStore(`${val} 이름이 저장됐어요`);
+        });
+
+        distInp.addEventListener('focus', () => {
+          distInp.dataset.prev = distInp.value;
+          distInp.value = '';
+        });
+
+        distInp.addEventListener('blur', () => {
+          if (distInp.value.trim() === '') {
+            distInp.value = distInp.dataset.prev || String(clubs[idx].dist);
+          }
+        });
+
+        distInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') distInp.blur();
         });
 
         distInp.addEventListener('change', () => {
