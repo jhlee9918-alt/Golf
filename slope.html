@@ -1467,8 +1467,9 @@
       const isRight = state.targetDir === 'right';
       const isPutter = state.mode === 'putter';
 
+      const isLite = document.body.classList.contains('lite-mode');
       if (el.targetDirArrow) el.targetDirArrow.textContent = isRight ? '→' : '↑';
-      if (el.targetDirText) el.targetDirText.textContent = isRight ? '타깃 우' : '타깃 위';
+      if (el.targetDirText) el.targetDirText.textContent = isLite ? '타깃방향' : (isRight ? '타깃 우' : '타깃 위');
       if (el.bullseyeTargetArrow) {
         el.bullseyeTargetArrow.style.transform = isRight ? 'rotate(90deg)' : 'rotate(0deg)';
       }
