@@ -1871,10 +1871,10 @@
     // 좌/우 에이밍 SVG 다이어그램
     function drawLieDiagram(deg, aimOffset) {
       const targetX = 160;
-      // deg > 0 (발끝 오르막 -> 훅 -> 우측 조준)
+      // deg > 0 (발끝 오르막 -> 훅 -> 우측 조준 후 좌측으로 휨)
       const shift = Math.max(-68, Math.min(68, (deg / 15) * 62));
       const aimX = targetX + shift;
-      const curveCtrlX = targetX - shift * 0.7;
+      const curveCtrlX = targetX + shift * 1.15;
 
       el.diagramSvg.innerHTML = `
         <!-- 그린 원형 -->
