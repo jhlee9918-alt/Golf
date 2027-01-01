@@ -2096,11 +2096,27 @@
     renderSpeeds();
     renderClubs();
 
-    // 통합 앱(embed=1) 모드 지원: 중복 헤더/2탭 토글 숨김 및 외부 탭 전환 수신
-    if (new URLSearchParams(location.search).get('embed') === '1') {
+    // 통합 앱(embed=1) 및 간편버전(mode=lite) 지원
+    const urlParams = new URLSearchParams(location.search);
+    if (urlParams.get('embed') === '1') {
       const style = document.createElement('style');
       style.textContent = '.mode-toggle, .header { display: none !important; } body { padding-top: 5px !important; }';
       document.head.appendChild(style);
+    }
+    if (urlParams.get('mode') === 'lite') {
+      document.body.classList.add('lite-mode');
+      const liteStyle = document.createElement('style');
+      liteStyle.textContent = `
+        body.lite-mode .bubble-wrap,
+        body.lite-mode #utilityCard,
+        body.lite-mode #putterCard { display: none !important; }
+        body.lite-mode .app { gap: 8px; padding: 6px 10px 76px; }
+        body.lite-mode .level-card { padding: 8px 10px; }
+        body.lite-mode .level-top-bar { margin-bottom: 0; min-height: 36px; }
+        body.lite-mode .result-card { gap: 10px; padding: 12px 10px; }
+        body.lite-mode .diagram-svg { height: 128px; }
+      `;
+      document.head.appendChild(liteStyle);
     }
 
     const initialHash = location.hash.replace('#', '');

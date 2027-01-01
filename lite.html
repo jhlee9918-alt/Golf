@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>골프 필드 간편 도구 (풍향 · 라이각 · 퍼터)</title>
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+    }
+
+    .tab-bar {
+      flex: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 48px;
+      gap: 6px;
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px;
+      background: #090f1d;
+      border-bottom: 1px solid #1e293b;
+      z-index: 100;
+    }
+
+    .tab-btn.gear {
+      font-size: 1.15rem;
+      padding: 0;
+    }
+
+    .tab-btn {
+      border: 1px solid #1e293b;
+      background: #111c33;
+      color: #94a3b8;
+      border-radius: 10px;
+      padding: 9px 4px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      line-height: 1.15;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .tab-btn span {
+      font-size: 0.62rem;
+      font-weight: 600;
+      opacity: 0.82;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #34d399;
+      color: #022c22;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+    }
+
+    .tab-btn.active span {
+      color: #064e3b;
+      opacity: 1;
+    }
+
+    .tab-btn[data-tab="putter"].active {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      border-color: #7dd3fc;
+      color: #082f49;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.34);
+    }
+
+    .tab-btn[data-tab="putter"].active span {
+      color: #082f49;
+    }
+
+    .frame-stage {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: #0b1120;
+    }
+
+    .tool-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #0b1120;
+      display: block;
+    }
+
+    .tool-frame.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="tab-bar" role="tablist" aria-label="골프 간편 도구 선택">
+      <button type="button" class="tab-btn active" data-tab="wind" role="tab" aria-selected="true">
+        풍향·풍속
+        <span>간편 나침반</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="lie" role="tab" aria-selected="false">
+        좌/우 라이각
+        <span>에이밍 · 보정</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="putter" role="tab" aria-selected="false">
+        퍼터
+        <span>브레이크 · 팁</span>
+      </button>
+      <button type="button" class="tab-btn gear" data-tab="settings" role="tab" aria-selected="false" aria-label="환경 설정" title="환경 설정">
+        ⚙️
+      </button>
+    </nav>
+
+    <main class="frame-stage">
+      <iframe
+        id="frameWind"
+        class="tool-frame"
+        src="compass.html?mode=lite&v=20270101k"
+        title="골프 풍향·풍속 나침반 (간편)"
+        allow="geolocation; accelerometer; gyroscope; magnetometer"
+      ></iframe>
+      <iframe
+        id="frameSlope"
+        class="tool-frame hidden"
+        data-src="slope.html?embed=1&mode=lite&v=20270101k"
+        title="골프 퍼터 및 좌/우 라이각 측정기 (간편)"
+        allow="geolocation; accelerometer; gyroscope; magnetometer"
+      ></iframe>
+      <iframe
+        id="frameSettings"
+        class="tool-frame hidden"
+        data-src="settings.html?v=20270101k"
+        title="환경 설정 및 MY BAG 클럽 관리"
+      ></iframe>
+    </main>
+  </div>
+
+  <script>
+    const buttons = Array.from(document.querySelectorAll('.tab-btn'));
+    const frameWind = document.getElementById('frameWind');
+    const frameSlope = document.getElementById('frameSlope');
+    const frameSettings = document.getElementById('frameSettings');
+    let slopeLoaded = false;
+    let settingsLoaded = false;
+
+    function sendSlopeMode(mode) {
+      if (!frameSlope.contentWindow) return;
+      frameSlope.contentWindow.postMessage({ type: 'setSlopeMode', mode }, location.origin);
+    }
+
+    function broadcastBagUpdated() {
+      if (frameWind.contentWindow) {
+        frameWind.contentWindow.postMessage({ type: 'myBagUpdated' }, location.origin);
+      }
+      if (slopeLoaded && frameSlope.contentWindow) {
+        frameSlope.contentWindow.postMessage({ type: 'myBagUpdated' }, location.origin);
+      }
+    }
+
+    const TAB_ORDER = ['wind', 'lie', 'putter', 'settings'];
+    let currentTab = 'wind';
+
+    function stepTab(dir) {
+      const idx = TAB_ORDER.indexOf(currentTab);
+      const nextIdx = dir === 'next' ? idx + 1 : idx - 1;
+      if (nextIdx >= 0 && nextIdx < TAB_ORDER.length) {
+        activateTab(TAB_ORDER[nextIdx]);
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.origin !== location.origin) return;
+      if (e.data && e.data.type === 'myBagUpdated') {
+        broadcastBagUpdated();
+      } else if (e.data && e.data.type === 'swipeTab' && (e.data.dir === 'next' || e.data.dir === 'prev')) {
+        stepTab(e.data.dir);
+      }
+    });
+
+    function activateTab(tab) {
+      if (tab !== 'wind' && tab !== 'putter' && tab !== 'lie' && tab !== 'settings') tab = 'wind';
+      currentTab = tab;
+
+      buttons.forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+
+      frameWind.classList.add('hidden');
+      frameSlope.classList.add('hidden');
+      frameSettings.classList.add('hidden');
+
+      if (tab === 'wind') {
+        frameWind.classList.remove('hidden');
+      } else if (tab === 'settings') {
+        frameSettings.classList.remove('hidden');
+        if (!settingsLoaded) {
+          settingsLoaded = true;
+          frameSettings.src = frameSettings.dataset.src;
+        }
+      } else {
+        frameSlope.classList.remove('hidden');
+        if (!slopeLoaded) {
+          slopeLoaded = true;
+          frameSlope.src = `${frameSlope.dataset.src}#${tab}`;
+          frameSlope.addEventListener('load', () => sendSlopeMode(tab), { once: true });
+        } else {
+          sendSlopeMode(tab);
+        }
+      }
+
+      if (history.replaceState) {
+        history.replaceState(null, '', `#${tab}`);
+      }
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+    });
+
+    // 상단 메뉴 바 좌우 터치 스와이프로 탭 전환
+    (function setupTabBarSwipe() {
+      const tabBar = document.querySelector('.tab-bar');
+      if (!tabBar) return;
+      let sx = 0, sy = 0, st = 0, active = false;
+      tabBar.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        st = Date.now();
+        active = true;
+      }, { passive: true });
+      tabBar.addEventListener('touchend', (e) => {
+        if (!active || !e.changedTouches.length) return;
+        active = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Date.now() - st > 700) return;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          stepTab(dx < 0 ? 'next' : 'prev');
+        }
+      }, { passive: true });
+    })();
+
+    const initHash = location.hash.replace('#', '');
+    activateTab(['wind', 'putter', 'lie', 'settings'].includes(initHash) ? initHash : 'wind');
+
+    // 삼성 인터넷·모바일 브라우저 BFCache 복귀 시 탭 상태 재동기화
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        const h = location.hash.replace('#', '');
+        activateTab(['wind', 'putter', 'lie', 'settings'].includes(h) ? h : currentTab);
+      }
+    });
+  </script>
+</body>
+</html>
