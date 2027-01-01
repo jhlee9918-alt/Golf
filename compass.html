@@ -484,8 +484,7 @@
     .footer { text-align: center; font-size: 11px; color: var(--text-dim); line-height: 1.5; padding: 2px 0 6px; }
     .footer p { margin: 0; }
 
-    /* 간편버전(?mode=lite): 클럽선택 · 풍향계 · 정타유지 카드만 1페이지에 표시 */
-    body.lite-mode .header,
+    /* 간편버전(?mode=lite): 헤더(GPS·버튼) · 클럽선택 · 풍향계 · 정타유지 카드만 1페이지 꽉 차게 표시 */
     body.lite-mode .slider-row,
     body.lite-mode .metrics-grid,
     body.lite-mode .hourly-card,
@@ -494,19 +493,48 @@
     body.lite-mode .notice-bar {
       display: none !important;
     }
+    body.lite-mode {
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
     body.lite-mode .app-shell {
-      padding: 8px 10px 12px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 10px 10px;
+      gap: 6px;
+    }
+    body.lite-mode .header {
+      padding: 2px 2px 0;
+    }
+    body.lite-mode .main-grid {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       gap: 8px;
+      min-height: 0;
     }
     body.lite-mode .hero-compass-card {
-      padding: 12px 10px 14px;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 8px 10px 10px;
+      min-height: 0;
     }
     body.lite-mode .compass-stage {
-      width: min(74vw, 290px);
-      height: min(74vw, 290px);
+      width: min(68vw, 272px);
+      height: min(68vw, 272px);
+      margin: auto;
+    }
+    body.lite-mode .side-col {
+      flex: 0 0 auto;
     }
     body.lite-mode .calc-card {
-      padding: 12px;
+      padding: 10px 12px;
     }
   </style>
 </head>
