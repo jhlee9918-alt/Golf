@@ -927,15 +927,15 @@
           const visualDeg = sign * Math.min(40, Math.max(12, driftM * 2.4 + 6));
           const rad = (visualDeg - 90) * Math.PI / 180;
           const cx = 160, cy = 160;
-          const rStart = 68, rEnd = 134, rTip = 152;
+          const rStart = 68, rEnd = 118, rTip = 135;
           const x1 = cx + rStart * Math.cos(rad), y1 = cy + rStart * Math.sin(rad);
           const x2 = cx + rEnd * Math.cos(rad), y2 = cy + rEnd * Math.sin(rad);
           const tx = cx + rTip * Math.cos(rad), ty = cy + rTip * Math.sin(rad);
           const perp = rad + Math.PI / 2;
-          const bx = cx + 131 * Math.cos(rad), by = cy + 131 * Math.sin(rad);
-          const nx = cx + 137 * Math.cos(rad), ny = cy + 137 * Math.sin(rad);
-          const lx = bx + 10.5 * Math.cos(perp), ly = by + 10.5 * Math.sin(perp);
-          const rx = bx - 10.5 * Math.cos(perp), ry = by - 10.5 * Math.sin(perp);
+          const bx = cx + 115 * Math.cos(rad), by = cy + 115 * Math.sin(rad);
+          const nx = cx + 121 * Math.cos(rad), ny = cy + 121 * Math.sin(rad);
+          const lx = bx + 9.5 * Math.cos(perp), ly = by + 9.5 * Math.sin(perp);
+          const rx = bx - 9.5 * Math.cos(perp), ry = by - 9.5 * Math.sin(perp);
 
           document.getElementById("aimArrowHalo").setAttribute("x1", x1.toFixed(1));
           document.getElementById("aimArrowHalo").setAttribute("y1", y1.toFixed(1));
@@ -948,13 +948,13 @@
           document.getElementById("aimArrowHead").setAttribute("points",
             `${tx.toFixed(1)},${ty.toFixed(1)} ${lx.toFixed(1)},${ly.toFixed(1)} ${nx.toFixed(1)},${ny.toFixed(1)} ${rx.toFixed(1)},${ry.toFixed(1)}`);
 
-          const labelTxt = sign > 0 ? `우 ${driftM}m` : `좌 ${driftM}m`;
+          const labelTxt = "샷방향";
           const textEl = document.getElementById("aimLabelText");
           const bgEl = document.getElementById("aimLabelBg");
           textEl.textContent = labelTxt;
-          const boxW = Math.max(46, labelTxt.length * 8 + 14);
-          const labelX = Math.max(4, Math.min(316 - boxW, sign > 0 ? x2 + 8 : x2 - boxW - 8));
-          const labelY = Math.max(6, Math.min(290, y2 + 16));
+          const boxW = 48;
+          const labelX = Math.max(4, Math.min(316 - boxW, sign > 0 ? x2 + 12 : x2 - boxW - 12));
+          const labelY = Math.max(6, Math.min(290, y2 + 10));
           bgEl.setAttribute("x", labelX.toFixed(1));
           bgEl.setAttribute("y", labelY.toFixed(1));
           bgEl.setAttribute("width", boxW.toFixed(1));
