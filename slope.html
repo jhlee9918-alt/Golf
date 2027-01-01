@@ -1071,11 +1071,11 @@
       <div id="puttDistLabel" style="font-size: 0.84rem; font-weight: 800; color: var(--text-main); line-height: 1.2; white-space: nowrap;">퍼팅 거리<br><span id="puttStrideSub" style="font-size: 0.68rem; font-weight: 600; color: var(--text-sub);">보폭 75cm</span></div>
       <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
         <div class="dist-input-wrap" style="gap: 3px;">
-          <input type="number" id="puttStepsInput" class="dist-input" style="width: 66px; font-size: 1.28rem; padding: 3px 5px; text-align: right;" min="0.5" max="60" step="0.5" value="6.7" placeholder="0" aria-label="퍼팅 걸음 수">
+          <input type="number" id="puttStepsInput" class="dist-input" style="width: 66px; font-size: 1.28rem; padding: 3px 5px; text-align: right;" min="0.5" max="60" step="0.5" value="5.0" placeholder="0" aria-label="퍼팅 걸음 수">
           <span class="dist-unit" style="font-size: 0.82rem; white-space: nowrap;">걸음</span>
         </div>
         <div class="dist-input-wrap" style="gap: 3px;">
-          <input type="number" id="puttDistInput" class="dist-input" style="width: 66px; font-size: 1.28rem; padding: 3px 5px; text-align: right;" min="0.5" max="40" step="0.1" value="5.0" placeholder="0" aria-label="퍼팅 거리(m)">
+          <input type="number" id="puttDistInput" class="dist-input" style="width: 66px; font-size: 1.28rem; padding: 3px 5px; text-align: right;" min="0.5" max="40" step="0.1" value="3.8" placeholder="0" aria-label="퍼팅 거리(m)">
           <span class="dist-unit" style="font-size: 0.88rem;">m</span>
         </div>
       </div>
@@ -1297,8 +1297,8 @@
       selectedClubId: '7I',
       targetDist: 142,
       greenSpeed: 2.4,
-      puttDist: 5,
-      strideCm: loadStrideCm()
+      strideCm: loadStrideCm(),
+      puttDist: 5 * (loadStrideCm() / 100)
     };
 
     // DOM 참조
