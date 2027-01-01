@@ -913,11 +913,17 @@
       }
 
       const aimArrowGroup = document.getElementById("aimArrowGroup");
+      const shotPillRect = document.querySelector("#shotArrowGroup rect");
+      const shotPillText = document.querySelector("#shotArrowGroup text");
       if (aimArrowGroup) {
         if (driftM >= 1) {
           aimArrowGroup.style.display = "";
           // crosswindMs > 0 (우→좌 바람) => 우측 겨냥 (+각도), crosswindMs < 0 (좌→우 바람) => 좌측 겨냥 (-각도)
           const sign = crosswindMs > 0 ? 1 : -1;
+          // 우측 겨냥 화살표와 겹치지 않도록 타겟 알약은 조준 방향의 반대편에 둔다 (우측 조준 → 왼쪽 110, 좌측 조준 → 오른쪽 172)
+          const shotPillX = sign > 0 ? 110 : 172;
+          if (shotPillRect) shotPillRect.setAttribute("x", shotPillX);
+          if (shotPillText) shotPillText.setAttribute("x", shotPillX + 19);
           const visualDeg = sign * Math.min(40, Math.max(12, driftM * 2.4 + 6));
           const rad = (visualDeg - 90) * Math.PI / 180;
           const cx = 160, cy = 160;
@@ -956,6 +962,8 @@
           textEl.setAttribute("y", (labelY + 13).toFixed(1));
         } else {
           aimArrowGroup.style.display = "none";
+          if (shotPillRect) shotPillRect.setAttribute("x", 172);
+          if (shotPillText) shotPillText.setAttribute("x", 191);
         }
       }
 
