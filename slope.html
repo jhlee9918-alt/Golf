@@ -2216,8 +2216,22 @@
           padding: 4px 10px 64px !important;
         }
         body.lite-mode .bubble-wrap,
-        body.lite-mode #utilityCard,
-        body.lite-mode #putterCard { display: none !important; }
+        body.lite-mode #utilityCard { display: none !important; }
+        body.lite-mode #putterCard {
+          border-top: none !important;
+          padding-top: 0 !important;
+          margin-top: 0 !important;
+        }
+        body.lite-mode #putterCard .section-title {
+          margin-bottom: 4px !important;
+          font-size: 0.72rem !important;
+        }
+        body.lite-mode #putterCard .speed-chip,
+        body.lite-mode #putterCard button {
+          padding: 4px 2px !important;
+          font-size: 0.7rem !important;
+          line-height: 1.15 !important;
+        }
         body.lite-mode .app-container {
           height: 100%;
           display: flex;
