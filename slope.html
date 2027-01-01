@@ -1028,20 +1028,31 @@
       </div>
     </div>
 
-    <!-- 상단 퍼팅 거리 조절 바 (퍼터용 — 풍향·풍속 클럽 바 위치와 동일, 걸음 ↔ m 연동) -->
-    <div id="puttTopBar" class="dist-row" style="margin-top: 0; padding: 6px 9px; gap: 7px; border-radius: 12px; flex-wrap: nowrap;">
-      <div style="flex: 1; min-width: 72px;">
-        <div id="puttDistLabel" style="font-size: 10.5px; font-weight: 700; color: var(--text-sub); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">퍼팅 거리 (보폭 75cm)</div>
-        <input type="range" id="puttDistSlider" min="1" max="25" step="0.5" value="5">
-      </div>
-      <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
-        <div class="dist-input-wrap" style="padding: 2px 5px; gap: 2px;">
-          <input type="number" id="puttStepsInput" class="dist-input" style="width: 52px; font-size: 0.98rem; padding: 2px 2px; text-align: right; -moz-appearance: textfield;" min="0.5" max="60" step="0.5" value="6.7" placeholder="0" aria-label="퍼팅 걸음 수">
-          <span class="dist-unit" style="font-size: 0.7rem; white-space: nowrap;">걸음</span>
+    <!-- 목표 핀 거리 입력 (좌/우 라이각용 — 클럽 선택 바로 아래, 슬라이더 제거) -->
+    <section class="card" id="clubCard" style="display: none; padding: 8px 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+        <div style="min-width: 0;">
+          <div style="font-size: 0.84rem; font-weight: 800; color: var(--text-main);">목표 핀 거리</div>
+          <div id="selectedClubInfo" style="font-size: 0.72rem; font-weight: 700; color: var(--emerald-bright); margin-top: 1px;">7I · 142m 기준</div>
         </div>
-        <div class="dist-input-wrap" style="padding: 2px 5px; gap: 2px;">
-          <input type="number" id="puttDistInput" class="dist-input" style="width: 52px; font-size: 0.98rem; padding: 2px 2px; text-align: right; -moz-appearance: textfield;" min="0.5" max="40" step="0.1" value="5.0" placeholder="0" aria-label="퍼팅 거리(m)">
-          <span class="dist-unit" style="font-size: 0.72rem;">m</span>
+        <div class="dist-input-wrap" style="gap: 4px;">
+          <input type="number" id="distInput" class="dist-input" style="width: 82px; font-size: 1.45rem; padding: 5px 8px;" min="20" max="300" value="142" placeholder="0" aria-label="목표 핀 거리(m)">
+          <span class="dist-unit" style="font-size: 1rem;">m</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 상단 퍼팅 거리 입력 바 (퍼터용 — 슬라이더 제거, 글자·입력란 확대) -->
+    <div id="puttTopBar" class="dist-row" style="margin-top: 0; padding: 10px 12px; gap: 10px; border-radius: 14px; justify-content: space-between; flex-wrap: nowrap;">
+      <div id="puttDistLabel" style="font-size: 0.88rem; font-weight: 800; color: var(--text-main); line-height: 1.25; white-space: nowrap;">퍼팅 거리<br><span id="puttStrideSub" style="font-size: 0.72rem; font-weight: 600; color: var(--text-sub);">보폭 75cm</span></div>
+      <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+        <div class="dist-input-wrap" style="gap: 3px;">
+          <input type="number" id="puttStepsInput" class="dist-input" style="width: 68px; font-size: 1.38rem; padding: 5px 6px; text-align: right;" min="0.5" max="60" step="0.5" value="6.7" placeholder="0" aria-label="퍼팅 걸음 수">
+          <span class="dist-unit" style="font-size: 0.85rem; white-space: nowrap;">걸음</span>
+        </div>
+        <div class="dist-input-wrap" style="gap: 3px;">
+          <input type="number" id="puttDistInput" class="dist-input" style="width: 68px; font-size: 1.38rem; padding: 5px 6px; text-align: right;" min="0.5" max="40" step="0.1" value="5.0" placeholder="0" aria-label="퍼팅 거리(m)">
+          <span class="dist-unit" style="font-size: 0.92rem;">m</span>
         </div>
       </div>
     </div>
@@ -1102,53 +1113,14 @@
         </div>
       </div>
 
-      <!-- 버튼 컨트롤 -->
-      <div class="control-row">
-        <button type="button" id="btnSensor" class="btn btn-primary">
-          스마트폰 센서 연결하기 (iOS/Android)
-        </button>
-        <button type="button" id="btnHold" class="btn btn-hold">
-          각도 고정 (HOLD)
-        </button>
-        <button type="button" id="btnCalibrate" class="btn">
-          현재 위치 영점 (0°)
-        </button>
-      </div>
-
-      <!-- PC / 수동 테스트용 슬라이더 -->
-      <div class="manual-box">
-        <div class="manual-header">
-          <span id="manualSliderLabel">수동 각도 조절 (-20° ~ +20°)</span>
-          <button type="button" id="btnResetAngle" class="reset-link">0° 초기화</button>
+      <!-- 퍼터 전용: 그린 스피드 (기존 영점 버튼 자리로 이동) -->
+      <div id="putterCard" style="width: 100%; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 2px;">
+        <div class="section-title" style="margin-bottom: 7px;">
+          <span>그린 스피드 선택</span>
+          <span id="selectedSpeedInfo" style="color: var(--emerald-bright);">보통 · 2.4m</span>
         </div>
-        <input type="range" id="angleSlider" min="-20" max="20" step="0.5" value="0">
-      </div>
-    </section>
-
-    <!-- 퍼터 전용: 그린 스피드 -->
-    <section class="card" id="putterCard">
-      <div class="section-title" style="margin-bottom: 7px;">
-        <span>그린 스피드 선택</span>
-        <span id="selectedSpeedInfo" style="color: var(--emerald-bright);">보통 · 2.4m</span>
-      </div>
-      <div id="speedGrid" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;">
-        <!-- JS로 그린 스피드 칩 렌더링 -->
-      </div>
-    </section>
-
-    <!-- 목표 거리 조절 (좌/우 라이각용) -->
-    <section class="card" id="clubCard" style="display: none; padding: 10px 12px;">
-      <div class="section-title" style="margin-bottom: 6px;">
-        <span>목표 핀 거리 조절</span>
-        <span id="selectedClubInfo" style="color: var(--emerald-bright);">7I · 142m 기준</span>
-      </div>
-      <div class="dist-row" style="margin-top: 0;">
-        <div style="flex: 1;">
-          <input type="range" id="distSlider" min="30" max="260" step="1" value="142">
-        </div>
-        <div class="dist-input-wrap">
-          <input type="number" id="distInput" class="dist-input" min="20" max="300" value="142" placeholder="0" aria-label="목표 핀 거리(m)">
-          <span class="dist-unit">m</span>
+        <div id="speedGrid" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px;">
+          <!-- JS로 그린 스피드 칩 렌더링 -->
         </div>
       </div>
     </section>
@@ -1182,6 +1154,28 @@
       <!-- 실전 스윙 팁 -->
       <div class="tip-box" id="tipBox">
         <strong>실전 팁:</strong> 평지입니다. 평소 <strong>7I (142m)</strong> 리듬으로 자신 있게 공략하세요.
+      </div>
+    </section>
+
+    <!-- 하단 영점 보정 & 수동 각도 조절 (화면 단순화를 위해 맨 아래로 이동) -->
+    <section class="card" id="utilityCard" style="display: flex; flex-direction: column; gap: 10px; padding: 12px;">
+      <div class="control-row">
+        <button type="button" id="btnSensor" class="btn btn-primary">
+          스마트폰 센서 연결하기 (iOS/Android)
+        </button>
+        <button type="button" id="btnHold" class="btn btn-hold">
+          각도 고정 (HOLD)
+        </button>
+        <button type="button" id="btnCalibrate" class="btn">
+          현재 위치 영점 (0°)
+        </button>
+      </div>
+      <div class="manual-box">
+        <div class="manual-header">
+          <span id="manualSliderLabel">수동 각도 조절 (-20° ~ +20°)</span>
+          <button type="button" id="btnResetAngle" class="reset-link">0° 초기화</button>
+        </div>
+        <input type="range" id="angleSlider" min="-20" max="20" step="0.5" value="0">
       </div>
     </section>
   </div>
@@ -1363,7 +1357,7 @@
         btn.addEventListener('click', () => {
           state.selectedClubId = club.id;
           state.targetDist = club.dist;
-          el.distSlider.value = club.dist;
+          if (el.distSlider) el.distSlider.value = club.dist;
           el.distInput.value = club.dist;
           el.selectedClubInfo.textContent = `${club.name} · ${club.dist}m 기준`;
           renderClubs();
@@ -1984,10 +1978,13 @@
 
     function syncPuttInputs(source) {
       const stepM = state.strideCm / 100;
-      if (el.puttDistLabel) {
+      const strideSub = document.getElementById('puttStrideSub');
+      if (strideSub) {
+        strideSub.textContent = `보폭 ${state.strideCm}cm`;
+      } else if (el.puttDistLabel) {
         el.puttDistLabel.textContent = `퍼팅 거리 (보폭 ${state.strideCm}cm)`;
       }
-      if (source !== 'slider') {
+      if (source !== 'slider' && el.puttDistSlider) {
         el.puttDistSlider.value = Math.min(25, Math.max(1, state.puttDist));
       }
       if (source !== 'dist') {
@@ -1998,11 +1995,13 @@
       }
     }
 
-    el.puttDistSlider.addEventListener('input', (e) => {
-      state.puttDist = parseFloat(e.target.value);
-      syncPuttInputs('slider');
-      updateCalculations();
-    });
+    if (el.puttDistSlider) {
+      el.puttDistSlider.addEventListener('input', (e) => {
+        state.puttDist = parseFloat(e.target.value);
+        syncPuttInputs('slider');
+        updateCalculations();
+      });
+    }
 
     el.puttDistInput.addEventListener('input', (e) => {
       const val = parseFloat(e.target.value);
@@ -2027,17 +2026,19 @@
 
     syncPuttInputs('init');
 
-    el.distSlider.addEventListener('input', (e) => {
-      state.targetDist = parseInt(e.target.value, 10);
-      el.distInput.value = state.targetDist;
-      updateCalculations();
-    });
+    if (el.distSlider) {
+      el.distSlider.addEventListener('input', (e) => {
+        state.targetDist = parseInt(e.target.value, 10);
+        el.distInput.value = state.targetDist;
+        updateCalculations();
+      });
+    }
 
     el.distInput.addEventListener('input', (e) => {
       const val = parseInt(e.target.value, 10);
       if (!isNaN(val) && val >= 10 && val <= 350) {
         state.targetDist = val;
-        el.distSlider.value = Math.min(260, Math.max(30, val));
+        if (el.distSlider) el.distSlider.value = Math.min(260, Math.max(30, val));
         updateCalculations();
       }
     });

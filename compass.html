@@ -373,9 +373,9 @@
       height: 38px;
       padding: 0 10px;
       border-radius: 12px;
-      background: rgba(16, 185, 129, 0.18);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: var(--emerald-light);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: #38bdf8;
       font-size: 14px;
       font-weight: 800;
       display: flex;
@@ -385,6 +385,16 @@
       overflow: hidden;
       text-overflow: ellipsis;
       flex-shrink: 0;
+    }
+    .club-banner.flat {
+      background: rgba(15, 23, 42, 0.85);
+      border-color: rgba(148, 163, 184, 0.25);
+      color: #94a3b8;
+    }
+    .club-banner.strong {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--amber-light);
     }
 
     .dist-compare { display: flex; align-items: baseline; justify-content: space-evenly; gap: 8px; height: 40px; padding: 2px 0; overflow: hidden; }
@@ -514,13 +524,12 @@
 
     <div class="main-grid">
       <section class="golf-card hero-compass-card">
-        <div class="compass-meta" style="align-items: flex-start;">
+        <div class="compass-meta" style="align-items: center;">
           <div class="shot-meta-left">
             <span class="shot-label">
               <span class="amber-dot"></span>
               샷 방향 <span id="targetDegLabel" class="shot-deg">0° (북)</span>
             </span>
-            <span id="shotAimTop" class="shot-aim-top flat">직선</span>
           </div>
           <span id="windRelBadge" class="wind-rel-badge">바람 분석 중</span>
         </div>
@@ -557,11 +566,12 @@
               </g>
             </g>
 
-            <g pointer-events="none">
-              <line x1="160" y1="4" x2="160" y2="76" stroke="#f59e0b" stroke-width="3" stroke-dasharray="4 3" />
-              <polygon points="160,2 151,15 169,15" fill="#f59e0b" />
-              <rect x="172" y="10" width="38" height="17" rx="6" fill="#0b101b" stroke="#f59e0b" stroke-width="1.2" />
-              <text x="191" y="22" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="900">타겟</text>
+            <g id="shotArrowGroup" pointer-events="none">
+              <line x1="160" y1="92" x2="160" y2="21" stroke="#0b101b" stroke-width="8" stroke-linecap="round" opacity="0.88" />
+              <line x1="160" y1="92" x2="160" y2="21" stroke="#f59e0b" stroke-width="4.2" stroke-linecap="round" />
+              <polygon points="160,3 148,24 160,19 172,24" fill="#f59e0b" stroke="#0b101b" stroke-width="2" stroke-linejoin="round" />
+              <rect x="171" y="34" width="46" height="19" rx="7" fill="#0b101b" fill-opacity="0.94" stroke="#f59e0b" stroke-width="1.4" />
+              <text x="194" y="47" text-anchor="middle" fill="#fcd34d" font-size="10.5" font-weight="900">샷방향</text>
             </g>
 
             <circle cx="160" cy="160" r="68" fill="rgba(11,16,27,0.88)" stroke="rgba(34,211,238,0.55)" stroke-width="2.5" />
@@ -867,7 +877,6 @@
 
       const driftM = Math.round((Math.abs(crosswindMs) * 1.2) * (d / 100));
       const driftNote = document.getElementById("driftNote");
-      const shotAimTop = document.getElementById("shotAimTop");
       let aimTip = "";
       if (driftM >= 1) {
         aimTip = crosswindMs > 0 ? `우측 ${driftM}m` : `좌측 ${driftM}m`;
@@ -883,18 +892,16 @@
       else if (diffM <= -18) clubTip = "2클럽 짧게";
       else if (diffM <= -10) clubTip = "1클럽 짧게";
       else if (diffM <= -4) clubTip = "반클럽 짧게";
-      document.getElementById("clubTipBadge").textContent = aimTip ? `${clubTip} · ${aimTip}` : clubTip;
 
-      if (shotAimTop) {
-        const clubPart = clubTip === "정타 유지" ? "" : clubTip;
-        const topParts = [clubPart, aimTip].filter(Boolean);
-        if (!topParts.length) {
-          shotAimTop.textContent = "직선";
-          shotAimTop.className = "shot-aim-top flat";
-        } else {
-          shotAimTop.textContent = topParts.join(" · ");
-          shotAimTop.className = (driftM >= 5 || Math.abs(diffM) >= 10) ? "shot-aim-top strong" : "shot-aim-top";
-        }
+      const clubTipBadge = document.getElementById("clubTipBadge");
+      clubTipBadge.textContent = aimTip ? `${clubTip} · ${aimTip}` : clubTip;
+      const hasAdjust = clubTip !== "정타 유지" || Boolean(aimTip);
+      if (!hasAdjust) {
+        clubTipBadge.className = "club-banner flat";
+      } else if (driftM >= 5 || Math.abs(diffM) >= 10) {
+        clubTipBadge.className = "club-banner strong";
+      } else {
+        clubTipBadge.className = "club-banner";
       }
 
       const relBadge = document.getElementById("windRelBadge");
