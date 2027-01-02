@@ -344,11 +344,42 @@
       color: #38bdf8;
     }
 
+    .level-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .target-dir-btn .td-text {
       font-size: 0.62rem;
       font-weight: 800;
       line-height: 1.1;
       white-space: nowrap;
+    }
+
+    .zero-toggle-btn {
+      border-color: rgba(148, 163, 184, 0.52);
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+    }
+
+    .zero-toggle-btn .td-arrow {
+      font-size: 0.82rem;
+      font-weight: 900;
+      line-height: 1.1;
+      color: #e2e8f0;
+    }
+
+    .zero-toggle-btn.active {
+      border-color: rgba(251, 191, 36, 0.9);
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.28);
+    }
+
+    .zero-toggle-btn.active .td-arrow {
+      color: #fbbf24;
     }
 
     .bullseye-target-arrow {
@@ -1093,10 +1124,16 @@
           </div>
         </div>
 
-        <button type="button" id="btnTargetDir" class="target-dir-btn" aria-label="타깃 방향 변경">
-          <span id="targetDirArrow" class="td-arrow">↑</span>
-          <span id="targetDirText" class="td-text">타깃 위</span>
-        </button>
+        <div class="level-top-actions">
+          <button type="button" id="btnZeroToggle" class="target-dir-btn zero-toggle-btn" aria-pressed="false" aria-label="영점 설정">
+            <span id="zeroToggleIcon" class="td-arrow">0°</span>
+            <span id="zeroToggleText" class="td-text">영점</span>
+          </button>
+          <button type="button" id="btnTargetDir" class="target-dir-btn" aria-label="타깃 방향 변경">
+            <span id="targetDirArrow" class="td-arrow">↑</span>
+            <span id="targetDirText" class="td-text">타깃 위</span>
+          </button>
+        </div>
       </div>
 
       <!-- 원형 4방향 버블 레벨 게이지 -->
@@ -1289,6 +1326,9 @@
       rawGamma: 0,
       zeroBeta: 0,
       zeroGamma: 0,
+      isZeroed: false,
+      prevZeroScreenUp: 0,
+      prevZeroScreenRight: 0,
       screenUp: 0,
       screenRight: 0,
       elevAngle: 0,
@@ -1324,6 +1364,9 @@
       btnTargetDir: document.getElementById('btnTargetDir'),
       targetDirArrow: document.getElementById('targetDirArrow'),
       targetDirText: document.getElementById('targetDirText'),
+      btnZeroToggle: document.getElementById('btnZeroToggle'),
+      zeroToggleIcon: document.getElementById('zeroToggleIcon'),
+      zeroToggleText: document.getElementById('zeroToggleText'),
       bullseyeTargetArrow: document.getElementById('bullseyeTargetArrow'),
       targetArrowLine: document.getElementById('targetArrowLine'),
       targetArrowHeadPath: document.getElementById('targetArrowHeadPath'),
@@ -2057,10 +2100,70 @@
     el.btnHold.addEventListener('click', toggleHold);
     el.floatingHoldBtn.addEventListener('click', toggleHold);
 
+    function syncZeroToggleUI() {
+      if (!el.btnZeroToggle) return;
+      const active = !!state.isZeroed;
+      el.btnZeroToggle.classList.toggle('active', active);
+      el.btnZeroToggle.setAttribute('aria-pressed', active ? 'true' : 'false');
+      el.btnZeroToggle.setAttribute('aria-label', active ? '영점 해제' : '영점 설정');
+      if (el.zeroToggleIcon) el.zeroToggleIcon.textContent = active ? '●' : '0°';
+      if (el.zeroToggleText) el.zeroToggleText.textContent = active ? '영점해제' : '영점';
+    }
+
+    function toggleZeroCalibration() {
+      if (!state.isZeroed) {
+        if (state.sensorActive) {
+          state.zeroBeta = state.rawBeta;
+          state.zeroGamma = state.rawGamma;
+          state.isZeroed = true;
+          syncZeroToggleUI();
+          applySensorAngle();
+          showToast('현재 위치가 영점(0°)으로 설정되었습니다.');
+        } else {
+          state.prevZeroScreenUp = state.screenUp;
+          state.prevZeroScreenRight = state.screenRight;
+          state.screenUp = 0;
+          state.screenRight = 0;
+          state.elevAngle = 0;
+          state.lieAngle = 0;
+          state.currentAngle = 0;
+          state.isZeroed = true;
+          el.angleSlider.value = 0;
+          syncZeroToggleUI();
+          updateUI();
+          showToast('영점(0°)으로 설정되었습니다. 다시 누르면 해제됩니다.');
+        }
+      } else {
+        state.isZeroed = false;
+        if (state.sensorActive) {
+          state.zeroBeta = 0;
+          state.zeroGamma = 0;
+          syncZeroToggleUI();
+          applySensorAngle();
+          showToast('영점이 해제되었습니다.');
+        } else {
+          const maxDeg = getMaxAngle();
+          state.screenUp = state.prevZeroScreenUp || 0;
+          state.screenRight = state.prevZeroScreenRight || 0;
+          syncAxesFromScreen();
+          el.angleSlider.value = Math.max(-maxDeg, Math.min(maxDeg, state.currentAngle));
+          syncZeroToggleUI();
+          updateUI();
+          showToast('영점이 해제되었습니다.');
+        }
+      }
+    }
+
+    if (el.btnZeroToggle) {
+      el.btnZeroToggle.addEventListener('click', toggleZeroCalibration);
+    }
+
     el.btnCalibrate.addEventListener('click', () => {
       if (state.sensorActive) {
         state.zeroBeta = state.rawBeta;
         state.zeroGamma = state.rawGamma;
+        state.isZeroed = true;
+        syncZeroToggleUI();
         applySensorAngle();
         showToast('현재 위치의 앞/뒤·좌/우가 0°로 설정되었습니다.');
       } else {
@@ -2069,7 +2172,9 @@
         state.elevAngle = 0;
         state.lieAngle = 0;
         state.currentAngle = 0;
+        state.isZeroed = true;
         el.angleSlider.value = 0;
+        syncZeroToggleUI();
         updateUI();
         showToast('각도가 0°로 초기화되었습니다.');
       }
@@ -2078,12 +2183,14 @@
     el.btnResetAngle.addEventListener('click', () => {
       state.zeroBeta = 0;
       state.zeroGamma = 0;
+      state.isZeroed = false;
       state.screenUp = 0;
       state.screenRight = 0;
       state.elevAngle = 0;
       state.lieAngle = 0;
       state.currentAngle = 0;
       el.angleSlider.value = 0;
+      syncZeroToggleUI();
       updateUI();
     });
 
