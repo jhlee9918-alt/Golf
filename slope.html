@@ -2492,9 +2492,9 @@
 
       const res = calcMeasuredGreenSpeed();
       if (res.status === 'steep') {
-        el.gscResultVal.textContent = '가파름';
+        el.gscResultVal.textContent = '범위 초과';
         el.gscResultVal.classList.remove('has-val');
-        el.gscResultSub.textContent = '오르막 추천';
+        el.gscResultSub.textContent = '걸음수 확인';
         el.gscApplyBtn.disabled = true;
       } else if (res.status === 'empty' || res.speed === null) {
         el.gscResultVal.textContent = '2.8m';
