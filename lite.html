@@ -275,7 +275,7 @@
 
     // 삼성 인터넷·크롬 바로가기 백그라운드 복귀 시 탭 상태 재동기화 및 풍향·나침반 센서 재기동
     function notifyWindFrameResume() {
-      const f = document.getElementById('frame-wind');
+      const f = frameWind || document.getElementById('frameWind');
       if (f && f.contentWindow) {
         try { f.contentWindow.postMessage({ type: 'resume' }, location.origin); } catch {}
       }
