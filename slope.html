@@ -846,6 +846,32 @@
       color: var(--amber);
     }
 
+    body.mode-putter .metric-box {
+      padding: 8px 10px;
+      gap: 2px;
+    }
+
+    body.mode-putter .metric-sub {
+      font-size: 1.15rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      min-height: 1.15em;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    body.mode-putter .metric-sub.emerald {
+      color: var(--emerald-bright);
+    }
+
+    body.mode-putter .metric-sub.amber {
+      color: var(--amber);
+    }
+
     .metric-sub {
       font-size: 0.66rem;
       color: var(--text-sub);
@@ -1966,16 +1992,17 @@
         const curveDesc = state.lieAngle > 0 ? '우→좌 훅 라인' : '좌→우 슬라이스 라인';
 
         const playSteps = playDist / (state.strideCm / 100);
-        const actualSteps = pd / (state.strideCm / 100);
         el.metric1Label.textContent = '퍼팅 체감 거리';
         el.metric1Value.textContent = `${playDist.toFixed(1)}m`;
         el.metric1Value.className = 'metric-value emerald';
-        el.metric1Sub.textContent = `체감 ${playSteps.toFixed(1)}걸음 · 실제 ${pd.toFixed(1)}m (${actualSteps.toFixed(1)}걸음)`;
+        el.metric1Sub.textContent = `${Math.round(playSteps)}걸음`;
+        el.metric1Sub.className = 'metric-sub emerald';
 
         el.metric2Label.textContent = absSidePct < 0.4 ? '브레이크 조준' : `홀컵 ${aimDir} 조준`;
         el.metric2Value.textContent = absSidePct < 0.4 ? '직선' : `${cups.toFixed(1)}컵`;
         el.metric2Value.className = cups >= 3 ? 'metric-value amber' : 'metric-value';
-        el.metric2Sub.textContent = absSidePct < 0.4 ? '좌/우 경사 거의 없음' : `약 ${Math.round(breakCm)}cm · ${curveDesc}`;
+        el.metric2Sub.textContent = absSidePct < 0.4 ? '' : `${Math.round(breakCm)}cm`;
+        el.metric2Sub.className = cups >= 3 ? 'metric-sub amber' : 'metric-sub';
 
         if (el.aimTopHint) {
           const fmtHalf = (v) => (v % 1 === 0 ? v.toFixed(0) : v.toFixed(1));
