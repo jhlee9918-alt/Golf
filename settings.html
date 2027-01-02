@@ -158,11 +158,12 @@
       align-items: center;
     }
 
-    /* 한 걸음 간격 선택 7칸 */
+    /* 한 걸음 간격 선택 7칸 (60~90) + 오른쪽 끝 직접 입력칸 */
     .stride-grid {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 5px;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) 54px;
+      gap: 4px;
+      align-items: stretch;
     }
 
     .stride-btn {
@@ -170,8 +171,8 @@
       background: var(--card-inner);
       color: var(--text-main);
       border-radius: 9px;
-      padding: 8px 2px;
-      font-size: 0.8rem;
+      padding: 8px 1px;
+      font-size: 0.78rem;
       font-weight: 800;
       cursor: pointer;
       text-align: center;
@@ -179,7 +180,68 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 1px;
+    }
+
+    .stride-custom-wrap {
+      border: 1px solid #26354f;
+      background: var(--card-inner);
+      border-radius: 9px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+    }
+
+    .stride-custom-wrap.active {
+      border-color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.16);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+    }
+
+    .stride-custom-wrap:focus-within {
+      border-color: var(--emerald-bright);
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.22);
+    }
+
+    .stride-custom-inp {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      padding: 0;
+      -moz-appearance: textfield;
+    }
+
+    .stride-custom-inp::placeholder {
+      color: var(--text-sub);
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .stride-custom-inp::-webkit-outer-spin-button,
+    .stride-custom-inp::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .stride-custom-wrap.active .stride-custom-inp {
+      color: var(--emerald-bright);
+    }
+
+    .stride-custom-unit {
+      font-size: 0.6rem;
+      color: var(--text-sub);
+      font-weight: 600;
+      line-height: 1;
     }
 
     .stride-btn span {
@@ -461,7 +523,7 @@
     const LEGACY_BAG_KEY = 'golf_my_bag_v1';
     const LEGACY_STRIDE_KEY = 'golf_stride_cm_v1';
     const PROFILES_KEY = 'golf_profiles_v1';
-    const STRIDE_OPTIONS = [65, 70, 75, 80, 85, 90, 95];
+    const STRIDE_OPTIONS = [60, 65, 70, 75, 80, 85, 90];
 
     const DEFAULT_CLUBS = [
       { id: 'DR', name: 'Qi4d DR', short: 'DR', dist: 225, loft: 10.5, lieFactor: 0.45 },
@@ -483,8 +545,9 @@
     }
 
     function normalizeStride(val) {
-      const n = Number(val);
-      return STRIDE_OPTIONS.includes(n) ? n : 75;
+      const n = Math.round(Number(val));
+      if (!isNaN(n) && n >= 40 && n <= 130) return n;
+      return 75;
     }
 
     function estimateClubMeta(dist) {
@@ -609,12 +672,18 @@
     function renderStrides() {
       const active = getActiveProfile();
       const grid = document.getElementById('strideGrid');
+      const isCustom = !STRIDE_OPTIONS.includes(active.strideCm);
       grid.innerHTML = STRIDE_OPTIONS.map(cm => `
         <button type="button" class="stride-btn ${active.strideCm === cm ? 'active' : ''}" data-cm="${cm}">
           ${cm}
           <span>cm</span>
         </button>
-      `).join('');
+      `).join('') + `
+        <div class="stride-custom-wrap ${isCustom ? 'active' : ''}" title="직접 입력 (40~130cm)">
+          <input type="number" id="strideCustomInput" class="stride-custom-inp" inputmode="numeric" min="40" max="130" value="${isCustom ? active.strideCm : ''}" placeholder="직접" aria-label="보폭 직접 입력">
+          <span class="stride-custom-unit">cm</span>
+        </div>
+      `;
 
       document.getElementById('stridePreview').textContent = `10걸음 = ${(active.strideCm * 10 / 100).toFixed(1)}m`;
 
@@ -626,6 +695,37 @@
           saveStore(`${active.name} 한 걸음 ${cm}cm로 설정했어요`);
         });
       });
+
+      const customInp = document.getElementById('strideCustomInput');
+      if (customInp) {
+        const commitCustom = () => {
+          const raw = customInp.value.trim();
+          if (raw === '') {
+            if (customInp.dataset.prev) customInp.value = customInp.dataset.prev;
+            return;
+          }
+          const n = Math.round(Number(raw));
+          if (isNaN(n) || n < 40 || n > 130) {
+            showToast('보폭은 40~130cm 사이로 입력해 주세요');
+            customInp.value = customInp.dataset.prev || (isCustom ? String(active.strideCm) : '');
+            return;
+          }
+          if (active.strideCm !== n) {
+            active.strideCm = n;
+            saveStore(`${active.name} 한 걸음 ${n}cm로 설정했어요`);
+          } else {
+            customInp.value = STRIDE_OPTIONS.includes(n) ? '' : String(n);
+          }
+        };
+        customInp.addEventListener('focus', () => {
+          customInp.dataset.prev = customInp.value;
+          customInp.value = '';
+        });
+        customInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') customInp.blur();
+        });
+        customInp.addEventListener('blur', commitCustom);
+      }
     }
 
     function renderList() {

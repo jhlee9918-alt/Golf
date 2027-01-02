@@ -1466,8 +1466,8 @@
 
     function loadStrideCm() {
       const prof = loadActiveProfile();
-      const val = Number(prof ? prof.strideCm : localStorage.getItem('golf_stride_cm_v1'));
-      return [65, 70, 75, 80, 85, 90, 95].includes(val) ? val : 75;
+      const val = Math.round(Number(prof ? prof.strideCm : localStorage.getItem('golf_stride_cm_v1')));
+      return (!isNaN(val) && val >= 40 && val <= 130) ? val : 75;
     }
 
     let CLUBS = loadMyBag();
