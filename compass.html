@@ -869,8 +869,10 @@
       targetDistance: Number(readSaved("target_distance", "150")) || 150,
       isDeviceCompassActive: false,
       compassEventReceived: false,
+      lastCompassEventAt: 0,
       userStoppedCompass: false,
       compassTimer: null,
+      compassResumeTimer: null,
       wakeLock: null
     };
 
@@ -1281,6 +1283,7 @@
       rawHeading = norm360(rawHeading);
       const isFirst = !state.compassEventReceived || state.smoothedHeading === null;
       state.compassEventReceived = true;
+      state.lastCompassEventAt = Date.now();
       if (state.compassTimer) { clearTimeout(state.compassTimer); state.compassTimer = null; }
 
       if (isFirst) {
@@ -1465,28 +1468,49 @@
       if (wtPlus) wtPlus.addEventListener("click", () => applyWindTargetDist(state.targetDistance + 1));
 
       // Re-arm compass when opened via Chrome Home Screen shortcut / resumed from background
-      const autoStartCompassIfNeeded = () => {
-        if (!state.userStoppedCompass && !state.isDeviceCompassActive) {
-          enableDeviceCompass(false);
-        } else if (!state.userStoppedCompass && !state.compassEventReceived) {
+      const rearmCompassIfStale = (force = false) => {
+        if (state.userStoppedCompass) return;
+        const stale = !state.isDeviceCompassActive || !state.compassEventReceived || (Date.now() - state.lastCompassEventAt > 1500);
+        if (force || stale) {
           enableDeviceCompass(false);
         }
+        if (state.compassResumeTimer) clearTimeout(state.compassResumeTimer);
+        state.compassResumeTimer = setTimeout(() => {
+          if (!state.userStoppedCompass && (Date.now() - state.lastCompassEventAt > 350)) {
+            enableDeviceCompass(false);
+          }
+        }, 350);
+      };
+      const onResume = (resetUserStop = false) => {
+        if (resetUserStop) state.userStoppedCompass = false;
+        rearmCompassIfStale(true);
       };
       window.addEventListener("pageshow", () => {
-        state.userStoppedCompass = false;
-        autoStartCompassIfNeeded();
+        onResume(true);
+      });
+      window.addEventListener("focus", () => {
+        onResume(false);
       });
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
-          autoStartCompassIfNeeded();
+          onResume(false);
+        } else {
+          // Chrome Android drops sensor stream when backgrounded; mark stale for clean resume
+          state.compassEventReceived = false;
+          if (state.compassResumeTimer) { clearTimeout(state.compassResumeTimer); state.compassResumeTimer = null; }
         }
       });
-      // Fallback: if browser needs a user gesture to unlock orientation events, activate on first tap
+      window.addEventListener("message", (e) => {
+        if (e.origin === location.origin && e.data && e.data.type === "resume") {
+          onResume(false);
+        }
+      });
+      // Fallback: if browser needs a user gesture to unlock orientation events after resume
       window.addEventListener("pointerdown", () => {
-        if (!state.userStoppedCompass && (!state.isDeviceCompassActive || !state.compassEventReceived)) {
+        if (!state.userStoppedCompass && (!state.isDeviceCompassActive || !state.compassEventReceived || Date.now() - state.lastCompassEventAt > 2000)) {
           enableDeviceCompass(true);
         }
-      }, { once: true, passive: true });
+      }, { passive: true });
     });
     // 좌우 터치 스와이프로 상위 통합 앱 탭 전환 (슬라이더·가로 스크롤 영역 제외)
     (function setupParentTabSwipe() {

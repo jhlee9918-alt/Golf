@@ -141,7 +141,7 @@
       <iframe
         id="frameWind"
         class="tool-frame"
-        src="compass.html?mode=lite&v=20270101q"
+        src="compass.html?mode=lite&v=20270102i"
         title="골프 풍향·풍속 나침반 (간편)"
         allow="geolocation; accelerometer; gyroscope; magnetometer"
       ></iframe>
@@ -273,12 +273,23 @@
     }
     activateTab('wind');
 
-    // 삼성 인터넷·모바일 브라우저 BFCache 복귀 시 탭 상태 재동기화
+    // 삼성 인터넷·크롬 바로가기 백그라운드 복귀 시 탭 상태 재동기화 및 풍향·나침반 센서 재기동
+    function notifyWindFrameResume() {
+      const f = document.getElementById('frame-wind');
+      if (f && f.contentWindow) {
+        try { f.contentWindow.postMessage({ type: 'resume' }, location.origin); } catch {}
+      }
+    }
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) {
         activateTab(currentTab);
       }
+      notifyWindFrameResume();
     });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') notifyWindFrameResume();
+    });
+    window.addEventListener('focus', notifyWindFrameResume);
   </script>
 </body>
 </html>
