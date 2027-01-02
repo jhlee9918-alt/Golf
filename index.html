@@ -148,7 +148,7 @@
       <iframe
         id="frameSlope"
         class="tool-frame hidden"
-        data-src="slope.html?embed=1&v=20270102h"
+        data-src="slope.html?embed=1&v=20270102j"
         title="골프 퍼터 및 좌/우 라이각 측정기"
         allow="geolocation; accelerometer; gyroscope; magnetometer"
       ></iframe>
@@ -273,23 +273,26 @@
     }
     activateTab('wind');
 
-    // 삼성 인터넷·크롬 바로가기 백그라운드 복귀 시 탭 상태 재동기화 및 풍향·나침반 센서 재기동
-    function notifyWindFrameResume() {
-      const f = frameWind || document.getElementById('frameWind');
-      if (f && f.contentWindow) {
-        try { f.contentWindow.postMessage({ type: 'resume' }, location.origin); } catch {}
-      }
+    // 삼성 인터넷·크롬/구글 브라우저 복귀 시 탭 상태 재동기화 및 풍향·경사 센서 재기동
+    function notifyFramesResume() {
+      const windEl = document.getElementById('frameWind');
+      const slopeEl = document.getElementById('frameSlope');
+      [windEl, slopeEl].forEach((f) => {
+        if (f && f.contentWindow) {
+          try { f.contentWindow.postMessage({ type: 'resume' }, location.origin); } catch {}
+        }
+      });
     }
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) {
         activateTab(currentTab);
       }
-      notifyWindFrameResume();
+      notifyFramesResume();
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') notifyWindFrameResume();
+      if (document.visibilityState === 'visible') notifyFramesResume();
     });
-    window.addEventListener('focus', notifyWindFrameResume);
+    window.addEventListener('focus', notifyFramesResume);
   </script>
 </body>
 </html>

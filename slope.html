@@ -1528,7 +1528,9 @@
       })(), // 'top' (12시 ↑) | 'right' (3시 →)
       sensorActive: false,
       sensorReceiving: false,
+      lastSensorEventAt: 0,
       sensorFallbackTimer: null,
+      sensorResumeTimer: null,
       isHold: false,
       rawBeta: 0,
       rawGamma: 0,
@@ -1788,6 +1790,7 @@
       if (event.beta === null && event.gamma === null) return;
       state.sensorReceiving = true;
       state.sensorActive = true;
+      state.lastSensorEventAt = Date.now();
       if (state.sensorFallbackTimer) {
         clearTimeout(state.sensorFallbackTimer);
         state.sensorFallbackTimer = null;
@@ -2734,18 +2737,41 @@
     setMode(initialHash === 'lie' ? 'lie' : 'putter');
     enableSensor(true);
 
-    // 앱 복귀·첫 터치 시에도 실제 신호가 없으면 자동 센서 재연결
-    window.addEventListener('pageshow', () => { if (!state.sensorReceiving) enableSensor(true); });
+    // 앱 복귀·첫 터치 시 크롬/구글 브라우저가 멈춘 경사 센서를 강제 재연결
+    function rearmSlopeSensor(force = false) {
+      const stale = !state.sensorReceiving || (Date.now() - state.lastSensorEventAt > 1500);
+      if (force || stale) {
+        state.sensorReceiving = false;
+        enableSensor(true);
+      }
+      if (state.sensorResumeTimer) clearTimeout(state.sensorResumeTimer);
+      state.sensorResumeTimer = setTimeout(() => {
+        if (Date.now() - state.lastSensorEventAt > 350) {
+          state.sensorReceiving = false;
+          enableSensor(true);
+        }
+      }, 350);
+    }
+
+    window.addEventListener('pageshow', () => { rearmSlopeSensor(true); });
+    window.addEventListener('focus', () => { rearmSlopeSensor(true); });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !state.sensorReceiving) enableSensor(true);
+      if (document.hidden) {
+        state.sensorReceiving = false;
+        if (state.sensorResumeTimer) { clearTimeout(state.sensorResumeTimer); state.sensorResumeTimer = null; }
+      } else {
+        rearmSlopeSensor(true);
+      }
     });
     document.addEventListener('pointerdown', () => {
-      if (!state.sensorReceiving) enableSensor(true);
+      if (!state.sensorReceiving || Date.now() - state.lastSensorEventAt > 2000) enableSensor(true);
     }, { passive: true });
 
     window.addEventListener('message', (e) => {
       if (e.origin !== location.origin) return;
-      if (e.data && e.data.type === 'setSlopeMode' && (e.data.mode === 'putter' || e.data.mode === 'lie')) {
+      if (e.data && e.data.type === 'resume') {
+        rearmSlopeSensor(true);
+      } else if (e.data && e.data.type === 'setSlopeMode' && (e.data.mode === 'putter' || e.data.mode === 'lie')) {
         setMode(e.data.mode);
         if (!state.sensorReceiving) enableSensor(true);
       } else if (e.data && e.data.type === 'myBagUpdated') {
