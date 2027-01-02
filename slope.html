@@ -914,6 +914,158 @@
       color: var(--emerald-bright);
     }
 
+    /* 퍼터 모드 하단 그린빠르기 계산 칸 (tip-box 대체) */
+    .gsc-box {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      border-left: 4px solid var(--emerald);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 8px 10px;
+      min-height: 70px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.mode-putter #tipBox {
+      display: none !important;
+    }
+
+    body.mode-putter #greenSpeedCalcBox {
+      display: flex;
+    }
+
+    .gsc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      line-height: 1.2;
+    }
+
+    .gsc-title {
+      color: var(--emerald-bright);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .gsc-meta {
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 0.66rem;
+      white-space: nowrap;
+    }
+
+    .gsc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .gsc-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 0 0 auto;
+    }
+
+    .gsc-input {
+      width: 66px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--emerald-bright);
+      font-size: 1.05rem;
+      font-weight: 900;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .gsc-input::placeholder {
+      color: rgba(148, 163, 184, 0.55);
+      font-weight: 700;
+    }
+
+    .gsc-input:focus {
+      border-color: var(--emerald-bright);
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.22);
+    }
+
+    .gsc-input::-webkit-outer-spin-button,
+    .gsc-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .gsc-unit {
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .gsc-result {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      flex: 1 1 auto;
+      min-width: 0;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .gsc-arrow {
+      color: #64748b;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .gsc-val {
+      color: #94a3b8;
+      font-size: 1.08rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .gsc-val.has-val {
+      color: var(--sky);
+    }
+
+    .gsc-sub {
+      color: #94a3b8;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .gsc-apply-btn {
+      flex: 0 0 auto;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .gsc-apply-btn:disabled {
+      opacity: 0.42;
+      cursor: default;
+    }
+
+    .gsc-apply-btn:not(:disabled):active {
+      transform: scale(0.97);
+    }
+
     /* 하단 원터치 값 고정 플로팅 버튼 */
     .floating-hold-wrap {
       position: fixed;
@@ -1212,9 +1364,29 @@
         </svg>
       </div>
 
-      <!-- 실전 스윙 팁 -->
+      <!-- 실전 스윙 팁 (라이각 모드용) -->
       <div class="tip-box" id="tipBox">
         <strong>실전 팁:</strong> 평지입니다. 평소 <strong>7I (142m)</strong> 리듬으로 자신 있게 공략하세요.
+      </div>
+
+      <!-- 퍼터 모드 하단 그린빠르기 계산 칸 -->
+      <div class="gsc-box" id="greenSpeedCalcBox" aria-label="그린빠르기 계산">
+        <div class="gsc-head">
+          <span class="gsc-title">그린빠르기 계산</span>
+          <span class="gsc-meta" id="gscMeta">2.8 기준 5m 힘 · 보폭 75cm</span>
+        </div>
+        <div class="gsc-row">
+          <div class="gsc-input-wrap">
+            <input type="number" id="gscStepsInput" class="gsc-input" inputmode="decimal" step="0.1" min="0.5" max="30" placeholder="6.7" aria-label="굴러간 걸음수">
+            <span class="gsc-unit">걸음</span>
+          </div>
+          <div class="gsc-result">
+            <span class="gsc-arrow">→</span>
+            <span class="gsc-val" id="gscResultVal">2.8m</span>
+            <span class="gsc-sub" id="gscResultSub">예시</span>
+          </div>
+          <button type="button" id="gscApplyBtn" class="gsc-apply-btn" disabled>적용</button>
+        </div>
       </div>
     </section>
 
@@ -1402,6 +1574,11 @@
       diagramBadge: document.getElementById('diagramBadge'),
       diagramSvg: document.getElementById('diagramSvg'),
       tipBox: document.getElementById('tipBox'),
+      gscMeta: document.getElementById('gscMeta'),
+      gscStepsInput: document.getElementById('gscStepsInput'),
+      gscResultVal: document.getElementById('gscResultVal'),
+      gscResultSub: document.getElementById('gscResultSub'),
+      gscApplyBtn: document.getElementById('gscApplyBtn'),
       toast: document.getElementById('toast')
     };
 
@@ -2217,6 +2394,7 @@
       } else if (el.puttDistLabel) {
         el.puttDistLabel.textContent = `퍼팅 거리 (보폭 ${state.strideCm}cm)`;
       }
+      if (typeof updateGreenSpeedCalc === 'function') updateGreenSpeedCalc();
       if (source !== 'slider' && el.puttDistSlider) {
         el.puttDistSlider.value = Math.min(25, Math.max(1, state.puttDist));
       }
@@ -2256,6 +2434,86 @@
         }
       });
     }
+
+    // 그린빠르기 계산 (2.8m 기준 5m 힘으로 굴린 걸음수 → 실측 스피드)
+    function classifyGreenSpeed(speed) {
+      if (speed < 2.1) return '느림';
+      if (speed < 2.3) return '약간느림';
+      if (speed < 2.5) return '보통';
+      if (speed < 2.7) return '보통+';
+      if (speed < 2.95) return '약간빠름';
+      if (speed < 3.2) return '빠름';
+      return '매우빠름';
+    }
+
+    function calcMeasuredGreenSpeed() {
+      if (!el.gscStepsInput) return null;
+      const steps = parseFloat(el.gscStepsInput.value);
+      if (isNaN(steps) || steps <= 0) return null;
+      const distM = steps * (state.strideCm / 100);
+      const rawSpeed = 2.8 * (distM / 5.0);
+      const clamped = Math.max(1.5, Math.min(4.0, rawSpeed));
+      return Math.round(clamped * 10) / 10;
+    }
+
+    function updateGreenSpeedCalc() {
+      if (!el.gscMeta) return;
+      const refSteps = Math.round((5.0 / (state.strideCm / 100)) * 10) / 10;
+      el.gscMeta.textContent = `2.8 기준 5m 힘 · 보폭 ${state.strideCm}cm`;
+      if (el.gscStepsInput) el.gscStepsInput.placeholder = refSteps.toFixed(1);
+
+      const measured = calcMeasuredGreenSpeed();
+      if (measured === null) {
+        el.gscResultVal.textContent = '2.8m';
+        el.gscResultVal.classList.remove('has-val');
+        el.gscResultSub.textContent = `예: ${refSteps.toFixed(1)}걸음`;
+        el.gscApplyBtn.disabled = true;
+      } else {
+        el.gscResultVal.textContent = `${measured.toFixed(1)}m`;
+        el.gscResultVal.classList.add('has-val');
+        el.gscResultSub.textContent = classifyGreenSpeed(measured);
+        el.gscApplyBtn.disabled = false;
+      }
+    }
+
+    if (el.gscStepsInput) {
+      el.gscStepsInput.addEventListener('input', updateGreenSpeedCalc);
+      el.gscStepsInput.addEventListener('focus', () => {
+        el.gscStepsInput.dataset.prev = el.gscStepsInput.value;
+        el.gscStepsInput.value = '';
+      });
+      el.gscStepsInput.addEventListener('blur', () => {
+        if (el.gscStepsInput.value.trim() === '' && el.gscStepsInput.dataset.prev) {
+          el.gscStepsInput.value = el.gscStepsInput.dataset.prev;
+        }
+        updateGreenSpeedCalc();
+      });
+      el.gscStepsInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          el.gscStepsInput.blur();
+          if (el.gscApplyBtn && !el.gscApplyBtn.disabled) el.gscApplyBtn.click();
+        }
+      });
+    }
+
+    if (el.gscApplyBtn) {
+      el.gscApplyBtn.addEventListener('click', () => {
+        const measured = calcMeasuredGreenSpeed();
+        if (measured === null) return;
+        state.greenSpeed = measured;
+        const exact = GREEN_SPEEDS.find(sp => Math.abs(sp.id - measured) < 0.05);
+        if (el.selectedSpeedInfo) {
+          el.selectedSpeedInfo.textContent = exact
+            ? `${exact.label} · ${exact.sub}`
+            : `실측 · ${measured.toFixed(1)}m`;
+        }
+        renderSpeeds();
+        updateCalculations();
+        showToast(`그린 스피드 ${measured.toFixed(1)}m 적용됨`);
+      });
+    }
+
+    updateGreenSpeedCalc();
 
     syncPuttInputs('init');
 
