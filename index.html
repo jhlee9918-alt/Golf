@@ -236,9 +236,7 @@
         }
       }
 
-      if (history.replaceState) {
-        history.replaceState(null, '', `#${tab}`);
-      }
+      // 탭 전환 시 주소 뒤에 #putter 등을 붙이지 않아 다음 실행 시 항상 풍향·풍속으로 시작
     }
 
     buttons.forEach(btn => {
@@ -269,14 +267,16 @@
       }, { passive: true });
     })();
 
-    const initHash = location.hash.replace('#', '');
-    activateTab(['wind', 'putter', 'lie', 'settings'].includes(initHash) ? initHash : 'wind');
+    // 최초 실행 시 기존 해시(#putter 등)가 붙은 바로가기여도 항상 풍향·풍속으로 시작
+    if (location.hash && history.replaceState) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    activateTab('wind');
 
     // 삼성 인터넷·모바일 브라우저 BFCache 복귀 시 탭 상태 재동기화
     window.addEventListener('pageshow', (e) => {
       if (e.persisted) {
-        const h = location.hash.replace('#', '');
-        activateTab(['wind', 'putter', 'lie', 'settings'].includes(h) ? h : currentTab);
+        activateTab(currentTab);
       }
     });
   </script>
