@@ -1022,6 +1022,16 @@
         diffM === 0 ? "거리 변화 없음" : (diffM > 0 ? `+${diffM}m 길게 공략` : `${diffM}m 짧게 공략`);
 
       const driftM = Math.round((Math.abs(crosswindMs) * 1.2) * (d / 100));
+      try {
+        localStorage.setItem("golf_wind_shot_v1", JSON.stringify({
+          headwindMs: Math.round(headwindMs * 100) / 100,
+          crosswindMs: Math.round(crosswindMs * 100) / 100,
+          windSpeedMs: state.windSpeedMs,
+          windPct: pct,
+          targetDist: d,
+          updatedAt: Date.now()
+        }));
+      } catch {}
       const driftNote = document.getElementById("driftNote");
       let aimTip = "";
       if (driftM >= 1) {

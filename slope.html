@@ -1516,6 +1516,24 @@
     ];
 
     const ZERO_CAL_KEY = 'golf_zero_cal_v1';
+    const WIND_SHOT_KEY = 'golf_wind_shot_v1';
+    function loadWindShot() {
+      try {
+        const raw = localStorage.getItem(WIND_SHOT_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (!p || typeof p.windSpeedMs !== 'number' || !Number.isFinite(p.windSpeedMs)) return null;
+        if (Math.abs(p.windSpeedMs) < 0.2) return null;
+        return {
+          headwindMs: Number.isFinite(p.headwindMs) ? p.headwindMs : 0,
+          crosswindMs: Number.isFinite(p.crosswindMs) ? p.crosswindMs : 0,
+          windSpeedMs: p.windSpeedMs,
+          windPct: Number.isFinite(p.windPct) ? p.windPct : 0,
+        };
+      } catch {
+        return null;
+      }
+    }
 
     function loadZeroCalibration() {
       try {
@@ -2073,9 +2091,21 @@
         //  - 왼발 높은 오르막(elevDeg > 0) = 훅 성향 가중, 오른발 높은 내리막(elevDeg < 0) = 슬라이스 성향 가중
         const effectiveCurveDeg = lieDeg + elevDeg * 0.35;
         const absCurve = Math.abs(effectiveCurveDeg);
-        const aimOffsetRaw = absCurve * 1.15 * club.lieFactor * (dist / 142);
-        const aimOffset = Math.round(aimOffsetRaw * 2) / 2;
-        const direction = effectiveCurveDeg > 0 ? '우측' : '좌측';
+        const lieAimOffsetRaw = absCurve * 1.15 * club.lieFactor * (dist / 142);
+        const signedLieAimM = (effectiveCurveDeg >= 0 ? 1 : -1) * lieAimOffsetRaw;
+
+        // 풍향·풍속 탭의 바람 데이터 연동 (현재 목표 거리 기준으로 재계산)
+        const wind = loadWindShot();
+        const windPct = wind ? wind.windPct : 0;
+        const windCrossMs = wind ? wind.crosswindMs : 0;
+        const signedWindAimM = wind ? (windCrossMs * 1.2) * (dist / 100) : 0;
+        const windDriftRounded = Math.round(Math.abs(signedWindAimM));
+        const hasWindEffect = !!wind && (Math.abs(windPct) >= 0.002 || Math.abs(signedWindAimM) >= 0.4);
+
+        const signedTotalAimM = signedLieAimM + signedWindAimM;
+        const absTotalAimM = Math.abs(signedTotalAimM);
+        const aimOffset = Math.round(absTotalAimM * 2) / 2;
+        const direction = signedTotalAimM >= 0 ? '우측' : '좌측';
         const shotShape = effectiveCurveDeg > 0
           ? (absLie < 1.2 && absElev >= 1.2 ? '왼발 높음(훅 성향)' : '훅라이(좌향)')
           : (absLie < 1.2 && absElev >= 1.2 ? '오른발 높음(슬라이스)' : '슬라이스라이(우향)');
@@ -2083,20 +2113,38 @@
         // 거리측정기가 홀 고저차는 이미 반영하므로, 큰 고저차 거리 보정은 제외
         // 1) 발밑 왼발 오르막(로프트 증가·거리 손실 약 +0.6%/°) / 왼발 내리막(로프트 감소·거리 이익 약 -0.4%/°)
         // 2) 훅(약 -0.25%/°) / 슬라이스(약 +0.35%/°) 구질에 따른 미세 거리 변동 (합산 최대 ±10%)
+        // 3) 풍향·풍속 탭의 앞/뒷바람 거리 보정 (windPct)
         const stanceLoftFactor = elevDeg > 0 ? elevDeg * 0.006 : elevDeg * 0.004;
         const curveDistFactor = effectiveCurveDeg < 0
           ? Math.abs(effectiveCurveDeg) * 0.0035
           : -effectiveCurveDeg * 0.0025;
-        const totalDistFactor = Math.max(-0.10, Math.min(0.10, stanceLoftFactor + curveDistFactor));
-        const playsLikeDist = Math.max(20, Math.round(dist * (1 + totalDistFactor)));
+        const lieTotalFactor = Math.max(-0.10, Math.min(0.10, stanceLoftFactor + curveDistFactor));
+        const lieDiffM = Math.round(dist * lieTotalFactor);
+        const windDiffM = Math.round(dist * windPct);
+        const playsLikeDist = Math.max(20, Math.round(dist * (1 + lieTotalFactor + windPct)));
         const diffM = playsLikeDist - dist;
         const recClub = findBestClub(playsLikeDist);
-        const diffStr = diffM >= 0 ? `+${diffM}m` : `${diffM}m`;
+        const fmtDiff = (v) => (v >= 0 ? `+${v}m` : `${v}m`);
+        const diffStr = fmtDiff(diffM);
+        const lieDiffStr = fmtDiff(lieDiffM);
+        const windDiffStr = fmtDiff(windDiffM);
 
-        el.metric1Label.textContent = absCurve < 1.0 ? '에이밍 보정' : `타깃 ${direction} 조준`;
-        el.metric1Value.textContent = absCurve < 1.0 ? '정중앙' : `${aimOffset.toFixed(1)}m`;
-        el.metric1Value.className = absCurve >= 5 ? 'metric-value amber' : 'metric-value emerald';
-        el.metric1Sub.textContent = absCurve < 1.0 ? '평지 라이 (구질 직선)' : shotShape;
+        const isStraightAim = aimOffset < 0.5;
+        el.metric1Label.textContent = isStraightAim ? '에이밍 보정' : `타깃 ${direction} 조준`;
+        el.metric1Value.textContent = isStraightAim ? '정중앙' : `${aimOffset.toFixed(1)}m`;
+        el.metric1Value.className = absTotalAimM >= 5 ? 'metric-value amber' : 'metric-value emerald';
+        const windAimTag = (wind && windDriftRounded >= 1)
+          ? `바람 ${signedWindAimM > 0 ? '우' : '좌'} ${windDriftRounded}m`
+          : '';
+        if (absCurve < 1.0 && !windAimTag) {
+          el.metric1Sub.textContent = '평지 라이 (구질 직선)';
+        } else if (absCurve < 1.0 && windAimTag) {
+          el.metric1Sub.textContent = `평지 · ${windAimTag}`;
+        } else if (windAimTag) {
+          el.metric1Sub.textContent = `${shotShape} · ${windAimTag}`;
+        } else {
+          el.metric1Sub.textContent = shotShape;
+        }
 
         if (el.aimTopHint) {
           let clubTip = '';
@@ -2108,7 +2156,7 @@
           else if (diffM <= -4) clubTip = '반클럽 짧게';
 
           const aimRounded = Math.round(aimOffset);
-          const aimPart = (absCurve < 1.0 || aimRounded < 1) ? '' : `${direction} ${aimRounded}m`;
+          const aimPart = (isStraightAim || aimRounded < 1) ? '' : `${direction} ${aimRounded}m`;
           const hintParts = [clubTip, aimPart].filter(Boolean);
 
           if (!hintParts.length) {
@@ -2116,22 +2164,27 @@
             el.aimTopHint.className = 'aim-top-hint flat';
           } else {
             el.aimTopHint.textContent = hintParts.join(' · ');
-            el.aimTopHint.className = (absCurve >= 5 || Math.abs(diffM) >= 10) ? 'aim-top-hint amber' : 'aim-top-hint';
+            el.aimTopHint.className = (absTotalAimM >= 5 || Math.abs(diffM) >= 10) ? 'aim-top-hint amber' : 'aim-top-hint';
           }
         }
 
-        el.metric2Label.textContent = '라이 보정 · 추천';
+        el.metric2Label.textContent = hasWindEffect ? '라이·바람 · 추천' : '라이 보정 · 추천';
         el.metric2Value.textContent = `${playsLikeDist}m (${recClub.short})`;
         el.metric2Value.className = Math.abs(diffM) >= 6 ? 'metric-value amber' : 'metric-value emerald';
-        el.metric2Sub.textContent = `발밑·구질 반영 · 측정기 ${dist}m (${diffStr})`;
+        el.metric2Sub.textContent = hasWindEffect
+          ? `측정기 ${dist}m · 라이 ${lieDiffStr} · 바람 ${windDiffStr}`
+          : `발밑·구질 반영 · 측정기 ${dist}m (${lieDiffStr})`;
 
-        const shapeBadge = absCurve < 1.0 ? '직선' : (effectiveCurveDeg > 0 ? `훅 · 우측 ${aimOffset.toFixed(1)}m` : `슬라이스 · 좌측 ${aimOffset.toFixed(1)}m`);
-        el.diagramBadge.textContent = absCurve < 1.0 && absElev < 1.2
+        const shapeBadge = isStraightAim
+          ? '직선'
+          : (signedTotalAimM >= 0 ? `우측 ${aimOffset.toFixed(1)}m` : `좌측 ${aimOffset.toFixed(1)}m`);
+        const badgePrefix = hasWindEffect ? '바람+라이 · ' : (absCurve < 1.0 ? '' : (effectiveCurveDeg > 0 ? '훅 · ' : '슬라이스 · '));
+        el.diagramBadge.textContent = (isStraightAim && absElev < 1.2 && !hasWindEffect)
           ? '직선 · 정타'
-          : `${shapeBadge} (${diffStr})`;
-        drawLieDiagram(effectiveCurveDeg, aimOffset);
+          : `${badgePrefix}${shapeBadge} (${diffStr})`;
+        drawLieDiagram(signedTotalAimM === 0 ? 0 : (signedTotalAimM > 0 ? Math.max(absCurve, 2) : -Math.max(absCurve, 2)), aimOffset);
 
-        if (absLie < 1.2 && absElev < 1.2) {
+        if (absLie < 1.2 && absElev < 1.2 && !hasWindEffect) {
           el.tipBox.innerHTML = `<strong>평지 라이:</strong> 앞/뒤·좌/우 모두 평평합니다. <strong>${club.short} (${dist}m)</strong> 기본 리듬으로 공략하세요.`;
         } else {
           const elevTip = absElev < 1.2
@@ -2139,12 +2192,15 @@
             : elevDeg > 0
               ? `<strong>왼발 높은 오르막(+${elevDeg.toFixed(1)}°)</strong> → `
               : `<strong>오른발 높은 내리막(${elevDeg.toFixed(1)}°)</strong> → `;
+          const windTip = hasWindEffect
+            ? `<strong>바람(${windDiffStr}${windAimTag ? `, ${windAimTag}` : ''})</strong> + `
+            : '';
           const lieTip = absCurve < 1.0
-            ? '직선 에이밍, '
+            ? (isStraightAim ? '직선 에이밍, ' : `<strong>타깃 ${direction} ${aimOffset.toFixed(1)}m</strong> 조준, `)
             : effectiveCurveDeg > 0
-              ? `<strong>훅 성향</strong>(그립 짧게, <strong>타깃 우측 ${aimOffset.toFixed(1)}m</strong> 조준), `
-              : `<strong>슬라이스 성향</strong>(무릎 굽히고 <strong>타깃 좌측 ${aimOffset.toFixed(1)}m</strong> 조준), `;
-          el.tipBox.innerHTML = `<strong>라이 팁 (홀 고저차 제외):</strong> ${elevTip}${lieTip}발밑·구질 변동 반영 <strong>${playsLikeDist}m(${diffStr})</strong> · <strong>${recClub.short}</strong> 추천합니다.`;
+              ? `<strong>훅 성향</strong>(그립 짧게, <strong>타깃 ${isStraightAim ? '정중앙' : `${direction} ${aimOffset.toFixed(1)}m`}</strong> 조준), `
+              : `<strong>슬라이스 성향</strong>(무릎 굽히고 <strong>타깃 ${isStraightAim ? '정중앙' : `${direction} ${aimOffset.toFixed(1)}m`}</strong> 조준), `;
+          el.tipBox.innerHTML = `<strong>라이 팁 (홀 고저차 제외):</strong> ${windTip}${elevTip}${lieTip}최종 <strong>${playsLikeDist}m(${diffStr})</strong> · <strong>${recClub.short}</strong> 추천합니다.`;
         }
       }
     }
@@ -2818,6 +2874,7 @@
       if (e.origin !== location.origin) return;
       if (e.data && e.data.type === 'resume') {
         rearmSlopeSensor(true);
+        updateCalculations();
       } else if (e.data && e.data.type === 'setSlopeMode' && (e.data.mode === 'putter' || e.data.mode === 'lie')) {
         setMode(e.data.mode);
         if (!state.sensorReceiving) enableSensor(true);
@@ -2830,6 +2887,11 @@
         }
         syncPuttInputs('stride');
         renderClubs();
+        updateCalculations();
+      }
+    });
+    window.addEventListener('storage', (e) => {
+      if (e.key === WIND_SHOT_KEY) {
         updateCalculations();
       }
     });
