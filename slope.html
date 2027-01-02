@@ -1964,6 +1964,7 @@
         el.diagramBadge.textContent = badgeParts.length ? badgeParts.join(' · ') : '직선 스트레이트';
 
         drawPuttDiagram(state.lieAngle, cups, elevPct);
+        if (typeof updateGreenSpeedCalc === 'function') updateGreenSpeedCalc();
 
         if (Math.abs(elevPct) < 0.4 && absSidePct < 0.4) {
           el.tipBox.innerHTML = `<strong>직선 퍼팅:</strong> 경사가 거의 없습니다. <strong>${pd}m</strong> 정타 스트로크로 홀컵 정중앙을 노리세요.`;
@@ -2435,7 +2436,12 @@
       });
     }
 
-    // 그린빠르기 계산 (2.8m 기준 5m 힘으로 굴린 걸음수 → 실측 스피드)
+    // 그린빠르기 계산 (2.8m 기준 5m 힘 + 현재 앞/뒤 경사도(elevAngle) 실시간 보정)
+    // USGA 스팀프미터 출구속도 1.83 m/s, 굴림 공 중력가속도 (5/7)*g*sin(θ)
+    const GSC_VS = 1.83;
+    const GSC_G_ROLL = (5 / 7) * 9.80665;
+    const GSC_E0 = (GSC_VS * GSC_VS / (2 * 2.8)) * 5.0; // 2.8m 그린에서 5m 가는 에너지
+
     function classifyGreenSpeed(speed) {
       if (speed < 2.1) return '느림';
       if (speed < 2.3) return '약간느림';
@@ -2446,32 +2452,59 @@
       return '매우빠름';
     }
 
+    function calcExpectedStepsForRef(elevDeg) {
+      const sinT = Math.sin((elevDeg * Math.PI) / 180);
+      const aEff = (GSC_VS * GSC_VS) / (2 * 2.8) + GSC_G_ROLL * sinT;
+      if (aEff <= 0.08) return null; // 가파른 내리막 (2.8m 기준 안 멈춤)
+      const distM = GSC_E0 / aEff;
+      return Math.round((distM / (state.strideCm / 100)) * 10) / 10;
+    }
+
     function calcMeasuredGreenSpeed() {
-      if (!el.gscStepsInput) return null;
+      if (!el.gscStepsInput) return { status: 'empty', speed: null };
       const steps = parseFloat(el.gscStepsInput.value);
-      if (isNaN(steps) || steps <= 0) return null;
+      if (isNaN(steps) || steps <= 0) return { status: 'empty', speed: null };
       const distM = steps * (state.strideCm / 100);
-      const rawSpeed = 2.8 * (distM / 5.0);
+      const elevDeg = state.elevAngle || 0;
+      const sinT = Math.sin((elevDeg * Math.PI) / 180);
+      const aFlat = GSC_E0 / distM - GSC_G_ROLL * sinT;
+      if (aFlat <= 0.08) {
+        return { status: 'steep', speed: null };
+      }
+      const rawSpeed = (GSC_VS * GSC_VS) / (2 * aFlat);
       const clamped = Math.max(1.5, Math.min(4.0, rawSpeed));
-      return Math.round(clamped * 10) / 10;
+      return { status: 'ok', speed: Math.round(clamped * 10) / 10 };
     }
 
     function updateGreenSpeedCalc() {
       if (!el.gscMeta) return;
-      const refSteps = Math.round((5.0 / (state.strideCm / 100)) * 10) / 10;
-      el.gscMeta.textContent = `2.8 기준 5m 힘 · 보폭 ${state.strideCm}cm`;
-      if (el.gscStepsInput) el.gscStepsInput.placeholder = refSteps.toFixed(1);
+      const elevDeg = state.elevAngle || 0;
+      const hasSlope = Math.abs(elevDeg) >= 0.3;
+      const slopeTag = hasSlope
+        ? `경사 ${elevDeg > 0 ? '+' : ''}${elevDeg.toFixed(1)}°`
+        : '평지';
+      el.gscMeta.textContent = `2.8·5m힘 · ${slopeTag} · ${state.strideCm}cm`;
 
-      const measured = calcMeasuredGreenSpeed();
-      if (measured === null) {
+      const refSteps = calcExpectedStepsForRef(elevDeg);
+      if (el.gscStepsInput) {
+        el.gscStepsInput.placeholder = refSteps !== null ? refSteps.toFixed(1) : '-';
+      }
+
+      const res = calcMeasuredGreenSpeed();
+      if (res.status === 'steep') {
+        el.gscResultVal.textContent = '가파름';
+        el.gscResultVal.classList.remove('has-val');
+        el.gscResultSub.textContent = '오르막 추천';
+        el.gscApplyBtn.disabled = true;
+      } else if (res.status === 'empty' || res.speed === null) {
         el.gscResultVal.textContent = '2.8m';
         el.gscResultVal.classList.remove('has-val');
-        el.gscResultSub.textContent = `예: ${refSteps.toFixed(1)}걸음`;
+        el.gscResultSub.textContent = refSteps !== null ? `예: ${refSteps.toFixed(1)}걸음` : '오르막 추천';
         el.gscApplyBtn.disabled = true;
       } else {
-        el.gscResultVal.textContent = `${measured.toFixed(1)}m`;
+        el.gscResultVal.textContent = `${res.speed.toFixed(1)}m`;
         el.gscResultVal.classList.add('has-val');
-        el.gscResultSub.textContent = classifyGreenSpeed(measured);
+        el.gscResultSub.textContent = classifyGreenSpeed(res.speed);
         el.gscApplyBtn.disabled = false;
       }
     }
@@ -2498,8 +2531,9 @@
 
     if (el.gscApplyBtn) {
       el.gscApplyBtn.addEventListener('click', () => {
-        const measured = calcMeasuredGreenSpeed();
-        if (measured === null) return;
+        const res = calcMeasuredGreenSpeed();
+        if (res.status !== 'ok' || res.speed === null) return;
+        const measured = res.speed;
         state.greenSpeed = measured;
         const exact = GREEN_SPEEDS.find(sp => Math.abs(sp.id - measured) < 0.05);
         if (el.selectedSpeedInfo) {
@@ -2509,7 +2543,11 @@
         }
         renderSpeeds();
         updateCalculations();
-        showToast(`그린 스피드 ${measured.toFixed(1)}m 적용됨`);
+        const elevDeg = state.elevAngle || 0;
+        const slopeNote = Math.abs(elevDeg) >= 0.3
+          ? ` (경사 ${elevDeg > 0 ? '+' : ''}${elevDeg.toFixed(1)}° 반영)`
+          : '';
+        showToast(`그린 스피드 ${measured.toFixed(1)}m 적용됨${slopeNote}`);
       });
     }
 
