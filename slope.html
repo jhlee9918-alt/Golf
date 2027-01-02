@@ -2007,9 +2007,9 @@
         el.metric1Sub.className = 'metric-sub emerald';
 
         el.metric2Label.textContent = absSidePct < 0.4 ? '브레이크 조준' : `홀컵 ${aimDir} 조준`;
-        el.metric2Value.textContent = absSidePct < 0.4 ? '직선' : `${cups.toFixed(1)}컵`;
+        el.metric2Value.textContent = absSidePct < 0.4 ? '직선' : `${Math.round(breakCm)}cm`;
         el.metric2Value.className = cups >= 3 ? 'metric-value amber' : 'metric-value';
-        el.metric2Sub.textContent = absSidePct < 0.4 ? '' : `${Math.round(breakCm)}cm`;
+        el.metric2Sub.textContent = absSidePct < 0.4 ? '' : `${cups.toFixed(1)}컵`;
         el.metric2Sub.className = cups >= 3 ? 'metric-sub amber' : 'metric-sub';
 
         if (el.aimTopHint) {
