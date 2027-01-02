@@ -1998,7 +1998,11 @@
         const slopeBreakFactor = elevPct >= 0
           ? Math.max(0.55, 1 / (1 + elevPct * 0.08))
           : Math.min(1.75, 1 + Math.abs(elevPct) * 0.12);
-        const breakCm = pd * absSidePct * 3.8 * speedFactor * slopeBreakFactor;
+        // 5m 이하 1.0x 유지, 5~20m 구간에서 점차 증가(10m 1.15x, 15m 1.30x, 20m 1.45x 상한)
+        const distBreakFactor = pd <= 5
+          ? 1
+          : 1 + (Math.min(15, pd - 5) / 15) * 0.45;
+        const breakCm = pd * absSidePct * 3.8 * speedFactor * slopeBreakFactor * distBreakFactor;
         const cups = breakCm / 10.8;
         const aimDir = state.lieAngle > 0 ? '우측' : '좌측';
         const curveDesc = state.lieAngle > 0 ? '우→좌 훅 라인' : '좌→우 슬라이스 라인';
