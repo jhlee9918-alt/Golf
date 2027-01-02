@@ -2072,13 +2072,15 @@
           ? (absLie < 1.2 && absElev >= 1.2 ? '왼발 높음(훅 성향)' : '훅라이(좌향)')
           : (absLie < 1.2 && absElev >= 1.2 ? '오른발 높음(슬라이스)' : '슬라이스라이(우향)');
 
-        // 거리측정기가 홀 고저차는 이미 반영하므로, 타깃 방향 오르막/내리막 거리 보정은 제외
-        // 발밑 경사로 생기는 훅(약 -0.25%/°) / 슬라이스(약 +0.35%/°) 구질의 미세 거리 변동만 반영 (최대 ±5%)
-        const rawCurveDistFactor = effectiveCurveDeg < 0
+        // 거리측정기가 홀 고저차는 이미 반영하므로, 큰 고저차 거리 보정은 제외
+        // 1) 발밑 왼발 오르막(로프트 증가·거리 손실 약 +0.6%/°) / 왼발 내리막(로프트 감소·거리 이익 약 -0.4%/°)
+        // 2) 훅(약 -0.25%/°) / 슬라이스(약 +0.35%/°) 구질에 따른 미세 거리 변동 (합산 최대 ±10%)
+        const stanceLoftFactor = elevDeg > 0 ? elevDeg * 0.006 : elevDeg * 0.004;
+        const curveDistFactor = effectiveCurveDeg < 0
           ? Math.abs(effectiveCurveDeg) * 0.0035
           : -effectiveCurveDeg * 0.0025;
-        const curveDistFactor = Math.max(-0.05, Math.min(0.05, rawCurveDistFactor));
-        const playsLikeDist = Math.max(20, Math.round(dist * (1 + curveDistFactor)));
+        const totalDistFactor = Math.max(-0.10, Math.min(0.10, stanceLoftFactor + curveDistFactor));
+        const playsLikeDist = Math.max(20, Math.round(dist * (1 + totalDistFactor)));
         const diffM = playsLikeDist - dist;
         const recClub = findBestClub(playsLikeDist);
         const diffStr = diffM >= 0 ? `+${diffM}m` : `${diffM}m`;
@@ -2110,10 +2112,10 @@
           }
         }
 
-        el.metric2Label.textContent = '구질 보정 · 추천';
+        el.metric2Label.textContent = '라이 보정 · 추천';
         el.metric2Value.textContent = `${playsLikeDist}m (${recClub.short})`;
         el.metric2Value.className = Math.abs(diffM) >= 6 ? 'metric-value amber' : 'metric-value emerald';
-        el.metric2Sub.textContent = `고저차 제외 · 측정기 ${dist}m (${diffStr})`;
+        el.metric2Sub.textContent = `발밑·구질 반영 · 측정기 ${dist}m (${diffStr})`;
 
         const shapeBadge = absCurve < 1.0 ? '직선' : (effectiveCurveDeg > 0 ? `훅 · 우측 ${aimOffset.toFixed(1)}m` : `슬라이스 · 좌측 ${aimOffset.toFixed(1)}m`);
         el.diagramBadge.textContent = absCurve < 1.0 && absElev < 1.2
@@ -2134,7 +2136,7 @@
             : effectiveCurveDeg > 0
               ? `<strong>훅 성향</strong>(그립 짧게, <strong>타깃 우측 ${aimOffset.toFixed(1)}m</strong> 조준), `
               : `<strong>슬라이스 성향</strong>(무릎 굽히고 <strong>타깃 좌측 ${aimOffset.toFixed(1)}m</strong> 조준), `;
-          el.tipBox.innerHTML = `<strong>라이 팁 (고저차 제외):</strong> ${elevTip}${lieTip}구질 변동 반영 <strong>${playsLikeDist}m(${diffStr})</strong> · <strong>${recClub.short}</strong> 추천합니다.`;
+          el.tipBox.innerHTML = `<strong>라이 팁 (홀 고저차 제외):</strong> ${elevTip}${lieTip}발밑·구질 변동 반영 <strong>${playsLikeDist}m(${diffStr})</strong> · <strong>${recClub.short}</strong> 추천합니다.`;
         }
       }
     }
