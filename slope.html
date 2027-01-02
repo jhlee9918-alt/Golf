@@ -918,6 +918,11 @@
       color: var(--text-sub);
     }
 
+    /* 좌/우 라이각 모드에서는 다이어그램 제목·요약 행(상단 지표와 중복)을 숨김 — 퍼터 모드는 유지 */
+    body:not(.mode-putter) .diagram-title {
+      display: none;
+    }
+
     #diagramBadge {
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
