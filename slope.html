@@ -1008,13 +1008,13 @@
       border: 1px solid rgba(255, 255, 255, 0.85);
     }
 
-    body.mode-putter .target-dir-btn {
+    body.mode-putter .target-dir-btn:not(.zero-toggle-btn) {
       border-color: rgba(251, 113, 133, 0.65);
       background: rgba(244, 63, 94, 0.16);
       color: #fda4af;
     }
 
-    body.mode-putter .target-dir-btn .td-arrow {
+    body.mode-putter .target-dir-btn:not(.zero-toggle-btn) .td-arrow {
       color: #fb7185;
     }
 
@@ -1127,7 +1127,7 @@
         <div class="level-top-actions">
           <button type="button" id="btnZeroToggle" class="target-dir-btn zero-toggle-btn" aria-pressed="false" aria-label="영점 설정">
             <span id="zeroToggleIcon" class="td-arrow">0°</span>
-            <span id="zeroToggleText" class="td-text">영점</span>
+            <span id="zeroToggleText" class="td-text">영점OFF</span>
           </button>
           <button type="button" id="btnTargetDir" class="target-dir-btn" aria-label="타깃 방향 변경">
             <span id="targetDirArrow" class="td-arrow">↑</span>
@@ -2107,7 +2107,7 @@
       el.btnZeroToggle.setAttribute('aria-pressed', active ? 'true' : 'false');
       el.btnZeroToggle.setAttribute('aria-label', active ? '영점 해제' : '영점 설정');
       if (el.zeroToggleIcon) el.zeroToggleIcon.textContent = active ? '●' : '0°';
-      if (el.zeroToggleText) el.zeroToggleText.textContent = active ? '영점해제' : '영점';
+      if (el.zeroToggleText) el.zeroToggleText.textContent = active ? '영점ON' : '영점OFF';
     }
 
     function toggleZeroCalibration() {
