@@ -1481,6 +1481,42 @@
       { id: 3.0, label: '빠름', sub: '3.0m' }
     ];
 
+    const ZERO_CAL_KEY = 'golf_zero_cal_v1';
+
+    function loadZeroCalibration() {
+      try {
+        const raw = localStorage.getItem(ZERO_CAL_KEY);
+        if (!raw) return { isZeroed: false, zeroBeta: 0, zeroGamma: 0 };
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.isZeroed) {
+          const zb = Number(parsed.zeroBeta);
+          const zg = Number(parsed.zeroGamma);
+          return {
+            isZeroed: true,
+            zeroBeta: Number.isFinite(zb) ? zb : 0,
+            zeroGamma: Number.isFinite(zg) ? zg : 0
+          };
+        }
+      } catch {}
+      return { isZeroed: false, zeroBeta: 0, zeroGamma: 0 };
+    }
+
+    function saveZeroCalibration() {
+      try {
+        if (state.isZeroed) {
+          localStorage.setItem(ZERO_CAL_KEY, JSON.stringify({
+            isZeroed: true,
+            zeroBeta: state.zeroBeta,
+            zeroGamma: state.zeroGamma
+          }));
+        } else {
+          localStorage.removeItem(ZERO_CAL_KEY);
+        }
+      } catch {}
+    }
+
+    const _initZeroCal = loadZeroCalibration();
+
     const state = {
       mode: 'putter', // 'putter' | 'lie'
       targetDir: (() => {
@@ -1496,9 +1532,9 @@
       isHold: false,
       rawBeta: 0,
       rawGamma: 0,
-      zeroBeta: 0,
-      zeroGamma: 0,
-      isZeroed: false,
+      zeroBeta: _initZeroCal.zeroBeta,
+      zeroGamma: _initZeroCal.zeroGamma,
+      isZeroed: _initZeroCal.isZeroed,
       prevZeroScreenUp: 0,
       prevZeroScreenRight: 0,
       screenUp: 0,
@@ -2294,6 +2330,7 @@
           state.zeroBeta = state.rawBeta;
           state.zeroGamma = state.rawGamma;
           state.isZeroed = true;
+          saveZeroCalibration();
           syncZeroToggleUI();
           applySensorAngle();
           showToast('현재 위치가 영점(0°)으로 설정되었습니다.');
@@ -2306,6 +2343,7 @@
           state.lieAngle = 0;
           state.currentAngle = 0;
           state.isZeroed = true;
+          saveZeroCalibration();
           el.angleSlider.value = 0;
           syncZeroToggleUI();
           updateUI();
@@ -2316,6 +2354,7 @@
         if (state.sensorActive) {
           state.zeroBeta = 0;
           state.zeroGamma = 0;
+          saveZeroCalibration();
           syncZeroToggleUI();
           applySensorAngle();
           showToast('영점이 해제되었습니다.');
@@ -2323,6 +2362,7 @@
           const maxDeg = getMaxAngle();
           state.screenUp = state.prevZeroScreenUp || 0;
           state.screenRight = state.prevZeroScreenRight || 0;
+          saveZeroCalibration();
           syncAxesFromScreen();
           el.angleSlider.value = Math.max(-maxDeg, Math.min(maxDeg, state.currentAngle));
           syncZeroToggleUI();
@@ -2334,6 +2374,7 @@
 
     if (el.btnZeroToggle) {
       el.btnZeroToggle.addEventListener('click', toggleZeroCalibration);
+      syncZeroToggleUI();
     }
 
     el.btnCalibrate.addEventListener('click', () => {
@@ -2341,6 +2382,7 @@
         state.zeroBeta = state.rawBeta;
         state.zeroGamma = state.rawGamma;
         state.isZeroed = true;
+        saveZeroCalibration();
         syncZeroToggleUI();
         applySensorAngle();
         showToast('현재 위치의 앞/뒤·좌/우가 0°로 설정되었습니다.');
@@ -2351,6 +2393,7 @@
         state.lieAngle = 0;
         state.currentAngle = 0;
         state.isZeroed = true;
+        saveZeroCalibration();
         el.angleSlider.value = 0;
         syncZeroToggleUI();
         updateUI();
@@ -2362,6 +2405,7 @@
       state.zeroBeta = 0;
       state.zeroGamma = 0;
       state.isZeroed = false;
+      saveZeroCalibration();
       state.screenUp = 0;
       state.screenRight = 0;
       state.elevAngle = 0;
